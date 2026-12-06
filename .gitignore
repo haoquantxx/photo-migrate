@@ -1,0 +1,31 @@
+# Personal media and migration data (never publish)
+All_Photos/
+Transfer_Archive/
+Transfer_Records/
+reference_photos/
+target_media/
+outputs/
+*.heic
+*.heif
+*.mov
+*.mp4
+*.safetensors
+*.ckpt
+*.pt
+
+# Local tools and generated files
+.comfy-mcp-venv/
+.DS_Store
+**/.DS_Store
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+.iphone-import-manifest.tsv
+.iphone-import-failures.tsv
+
+iPhone_Photo_Toolkit/iPhoneMediaTool
+
+# Private working notes from local handoff sessions
+ComfyUI-Face-Workflow/HANDOFF.md
