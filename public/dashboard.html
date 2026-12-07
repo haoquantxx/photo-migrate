@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+  <title>Workspace — Photo Migrate</title><link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="rail">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 6.5h8.5A2.5 2.5 0 0 1 18 9v8.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5" y="8.5" width="10.5" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span>
+      <span>photo migrate</span>
+    </a>
+    <nav class="rail-nav" aria-label="Workspace">
+      <a class="nav-item active" href="#overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Overview</a>
+      <a class="nav-item" href="#transfers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Transfer history</a>
+      <a class="nav-item" href="#billing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12h8M12 8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Membership</a>
+      <a class="nav-item" href="#support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Support chat</a>
+    </nav>
+    <div class="rail-bottom"><div class="avatar" aria-hidden="true">⌂</div><div><b>Local-first transfers</b><small>Your photo files stay on this Mac</small></div></div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumbs">Workspace <span aria-hidden="true">/</span> <b>Overview</b></div>
+      <div class="top-actions"><span class="status-pill">Private by default</span><button class="secondary-btn" id="open-bug-modal" type="button">Report Bug</button><div id="mm-account-menu"></div></div>
+    </header>
+    <main id="main" class="workspace-main">
+      <div class="dashboard">
+        <header class="dash-heading" id="overview">
+          <div><p class="eyebrow">Your workspace</p><h1>Good to see you.</h1><p>Your photo transfer files remain on your Mac. This dashboard stores your account and transfer notes.</p></div>
+          <a class="primary-btn" href="/SETUP.md">Set up the Mac tool</a>
+        </header>
+        <div class="dash-grid">
+          <section class="card" id="transfers">
+            <p class="eyebrow">Transfer history</p><h2>Recent activity</h2>
+            <form id="transfer-form" class="inline-form"><label>Transfer name<input name="label" maxlength="100" placeholder="e.g. December iPhone import" required></label><button class="primary-btn" type="submit">Add record</button></form>
+            <div id="transfer-list" class="list"><p class="muted">Loading your records…</p></div>
+          </section>
+          <section class="card" id="billing">
+            <p class="eyebrow">Membership</p><h2>Photo Migrate Plus</h2><p>Support the project and get priority product support. Checkout opens securely on Stripe.</p>
+            <ul class="checks"><li>Priority support queue</li><li>Help improve the migration tools</li><li>Subscription status managed through support</li></ul>
+            <p id="subscription-status" class="muted">Checking plan status…</p><button class="primary-btn" id="checkout">Choose a plan</button><p id="billing-message" class="fine"></p>
+          </section>
+          <section class="card support-card" id="support">
+            <p class="eyebrow">Product support</p><h2>Talk with support</h2>
+            <p class="muted">Ask about setup and transfers. To report a bug with system details, open the native report window in the Mac app.</p>
+            <div id="chat-log" class="chat-log"><div class="bubble assistant">Hi! Describe the problem and I’ll help troubleshoot.</div></div>
+            <form id="chat-form" class="chat-form"><label class="sr-only" for="chat-input">Ask product support</label><input id="chat-input" maxlength="2000" placeholder="Ask about a transfer or setup…" required><button class="primary-btn">Send</button></form>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<dialog id="bug-dialog" aria-labelledby="bug-title">
+  <form id="bug-form">
+    <h2 id="bug-title">Report a bug</h2>
+    <p>Describe what went wrong and we'll save it to Supabase support tickets.</p>
+    <label>Title<input id="bug-subject" required minlength="3" maxlength="120" placeholder="Short summary"></label>
+    <label>Details<textarea id="bug-description" rows="4" required minlength="10" maxlength="4500" placeholder="Steps to reproduce..."></textarea></label>
+    <p id="bug-status" role="status" aria-live="polite"></p>
+    <div class="confirm-actions"><button type="button" class="secondary-btn" id="bug-cancel">Cancel</button><button type="submit" class="primary-btn">Send report</button></div>
+  </form>
+</dialog>
+<div class="support-widget" id="support-widget">
+  <button class="support-fab" id="support-chat-toggle" type="button" aria-expanded="false" aria-controls="support-chat-panel">Support Chat</button>
+  <section class="support-panel" id="support-chat-panel" hidden aria-label="AI Support Chat">
+    <header class="support-head"><strong>Photo Migrate Support</strong><button type="button" class="secondary-btn" id="support-chat-close" aria-label="Close">✕</button></header>
+    <div class="support-messages" id="support-messages"><p class="support-msg bot">Hi! Ask me anything about iPhone transfers, SHA-256 verification, or billing.</p></div>
+    <form class="support-form" id="support-chat-form"><input id="support-chat-input" maxlength="2000" placeholder="Ask a question..." required><button type="submit" class="primary-btn">Send</button></form>
+  </section>
+</div>
+<script src="/js/auth-ui.js" defer></script>
+<script src="/js/dashboard.js" defer></script>
+</body>
+</html>
