@@ -1,0 +1,10 @@
+{
+  "name": "photo-migrate",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node web/serve.js",
+    "test": "node --test web/test/*.test.js",
+    "check:layout": "node web/capture.mjs"
+  }
+}
