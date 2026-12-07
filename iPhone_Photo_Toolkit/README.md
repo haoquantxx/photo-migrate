@@ -12,8 +12,17 @@ A fast, safety-hardened macOS CLI built on Apple's **ImageCaptureCore** framewor
 
 ```bash
 cd iPhone_Photo_Toolkit
-swiftc -O iPhoneMediaTool.swift -framework AppKit -framework ImageCaptureCore -framework IOKit -o iPhoneMediaTool
+swiftc -O \
+  ../Sources/PhotoMigrateCore/Checksum.swift \
+  ../Sources/PhotoMigrateCore/ManifestStore.swift \
+  ../Sources/PhotoMigrateCore/ResumePlanner.swift \
+  ../Sources/PhotoMigrateCore/ResumableImporter.swift \
+  iPhoneMediaTool.swift \
+  -framework AppKit -framework ImageCaptureCore -framework IOKit \
+  -o iPhoneMediaTool
 ```
+
+Resume behavior is covered from the repository root with `swift test`. Those tests generate bytes and cut a fake transport; they do not use PhotoKit or ImageCaptureCore. The USB command above still needs macOS for ImageCaptureCore and AppKit.
 
 ## Report a problem from the Mac app
 

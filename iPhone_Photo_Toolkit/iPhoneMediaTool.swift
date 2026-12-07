@@ -1,8 +1,10 @@
-import CryptoKit
 import Foundation
 import AppKit
 import IOKit.pwr_mgt
 import ImageCaptureCore
+
+// Compile together with Sources/PhotoMigrateCore so manifest resume stays on the tested path.
+// See iPhone_Photo_Toolkit/README.md. PhotoKit is not used.
 
 // MARK: - CLI Options & Models
 
@@ -153,13 +155,6 @@ enum Action {
     }
 }
 
-struct ManifestEntry {
-    let identity: String
-    let relativePath: String
-    let verifiedBytes: Int64
-    let sha256: String?
-}
-
 // MARK: - Sleep Prevention
 
 final class SleepAssertion {
@@ -236,35 +231,18 @@ func verifyDiskFile(
         return (actualSize, nil)
     }
 
-    let handle: FileHandle
+    let hex: String
+    let readBytes: Int64
     do {
-        handle = try FileHandle(forReadingFrom: url)
+        let hashed = try Checksum.sha256AndByteCount(ofFile: url)
+        hex = hashed.hash
+        readBytes = hashed.byteCount
     } catch {
         throw VerifyError.unreadable(error.localizedDescription)
     }
-    defer { try? handle.close() }
-
-    var hasher = SHA256()
-    var readBytes: Int64 = 0
-    let chunkSize = 1024 * 1024 // 1 MB chunks for peak SSD + SHA-256 throughput
-
-    while true {
-        let data: Data?
-        do {
-            data = try handle.read(upToCount: chunkSize)
-        } catch {
-            throw VerifyError.unreadable(error.localizedDescription)
-        }
-        guard let chunk = data, !chunk.isEmpty else { break }
-        hasher.update(data: chunk)
-        readBytes += Int64(chunk.count)
-    }
-
     guard readBytes == actualSize else {
         throw VerifyError.sizeMismatch(expected: actualSize, actual: readBytes)
     }
-
-    let hex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
     if let expectedSHA256, !expectedSHA256.isEmpty, hex.lowercased() != expectedSHA256.lowercased() {
         throw VerifyError.shaMismatch(expected: expectedSHA256, actual: hex)
     }
@@ -497,31 +475,78 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
             return
         }
 
-        let manifest = loadManifest(in: destination)
+        let manifestStore = ManifestStore(directory: destination)
+        var manifest = manifestStore.load()
         var existingByNameSize = localNameSizeIndex(destination)
         var candidates: [ICCameraFile] = []
         var alreadySaved = 0
 
         for item in items {
             let id = identity(for: item)
-            if let entry = manifest[id] {
-                let candidateURL = destination.appendingPathComponent(entry.relativePath)
-                let expectedBytes = entry.verifiedBytes > 0 ? entry.verifiedBytes : Int64(item.fileSize)
-                if quickLocalExistsWithSize(at: candidateURL, expectedBytes: expectedBytes) {
-                    alreadySaved += 1
-                    continue
-                }
+            let names = sourceNames(for: item)
+            let preferredName = sanitizeFilename(names.first ?? "iphone-media-\(item.ptpObjectHandle)")
+            let targetDir = targetDirectory(for: item, config: config)
+            // Size check only. Hashing every already-imported file here would re-read the library on each reconnect.
+            // Checksums are still required before a new manifest row is written, and delete-verified hashes again.
+            let decision = ResumePlanner.decide(
+                identity: id,
+                preferredFilename: preferredName,
+                byteCount: Int64(item.fileSize),
+                expectedSHA256: nil,
+                fileDirectory: targetDir,
+                manifestRoot: destination,
+                manifest: manifest,
+                verifyChecksum: false
+            )
+            switch decision {
+            case .skipRecorded:
+                alreadySaved += 1
+                continue
+            case .adoptExisting(let relativePath, let byteCount, let sha256):
+                let entry = ManifestEntry(
+                    identity: id,
+                    relativePath: relativePath,
+                    verifiedBytes: byteCount,
+                    sha256: sha256
+                )
+                try? manifestStore.save(entry)
+                manifest[id] = entry
+                alreadySaved += 1
+                continue
+            case .needsTransfer:
+                break
             }
-            var found = false
-            for name in sourceNames(for: item) {
+
+            var foundURL: URL?
+            for name in names {
                 let key = nameSizeKey(name, item.fileSize)
-                if let count = existingByNameSize[key], count > 0 {
-                    existingByNameSize[key] = count - 1
-                    found = true
+                if var matches = existingByNameSize[key], !matches.isEmpty {
+                    foundURL = matches.removeFirst()
+                    existingByNameSize[key] = matches
                     break
                 }
             }
-            if found {
+            if let foundURL {
+                let hash: String?
+                if config.verify == .sha256 {
+                    guard let computed = try? Checksum.sha256(ofFile: foundURL) else {
+                        candidates.append(item)
+                        continue
+                    }
+                    hash = computed
+                } else {
+                    hash = nil
+                }
+                let values = try? foundURL.resourceValues(forKeys: [.fileSizeKey])
+                let size = Int64(values?.fileSize ?? Int(item.fileSize))
+                let entry = ManifestEntry(
+                    identity: id,
+                    relativePath: relativePath(of: foundURL, under: destination),
+                    verifiedBytes: size,
+                    sha256: hash
+                )
+                try? manifestStore.save(entry)
+                manifest[id] = entry
                 alreadySaved += 1
             } else {
                 candidates.append(item)
@@ -636,8 +661,15 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
         savedFilename: String?,
         error: Error?
     ) {
-        // Ignore stale callbacks from an earlier disconnected session
-        guard generation == sessionGeneration, !finished, let config = importConfig else { return }
+        // A stale callback means the phone dropped. An error leaves a short file; a success
+        // leaves a finished file that resume records instead of sending again.
+        guard generation == sessionGeneration, !finished, let config = importConfig else {
+            if error != nil {
+                let actualName = (savedFilename?.isEmpty == false) ? savedFilename! : plannedName
+                try? FileManager.default.removeItem(at: targetDir.appendingPathComponent(actualName))
+            }
+            return
+        }
 
         pendingDownloads = max(0, pendingDownloads - 1)
         if isLarge { largeFileInFlight = false }
@@ -689,11 +721,15 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
             self.verifyLimiter.signal()
 
             DispatchQueue.main.async {
-                guard generation == self.sessionGeneration, !self.finished else { return }
-                self.pendingVerifications = max(0, self.pendingVerifications - 1)
+                let sameSession = generation == self.sessionGeneration && !self.finished
+                if sameSession {
+                    self.pendingVerifications = max(0, self.pendingVerifications - 1)
+                }
 
                 switch verifyResult {
                 case .success(let res):
+                    // The bytes are already checked. Record them even if the phone dropped
+                    // while verification was in flight, so resume does not skip an unrecorded file.
                     self.appendManifest(
                         identity: id,
                         relativePath: relPath,
@@ -701,16 +737,22 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
                         sha256: res.sha256,
                         to: destination
                     )
-                    self.successfulDownloads += 1
-                    self.verifiedBytesTotal += res.bytes
+                    if sameSession {
+                        self.successfulDownloads += 1
+                        self.verifiedBytesTotal += res.bytes
+                    }
                 case .failure(let verifyError):
-                    self.reservedLowerPaths.remove(reservedKey)
-                    self.handleItemFailure(item, error: verifyError, config: config)
-                    self.scheduleDownloads()
+                    if sameSession {
+                        self.reservedLowerPaths.remove(reservedKey)
+                        self.handleItemFailure(item, error: verifyError, config: config)
+                        self.scheduleDownloads()
+                    }
                 }
 
-                self.logProgressIfNeeded(force: self.nextDownload == self.items.count && self.pendingDownloads == 0 && self.pendingVerifications == 0)
-                self.checkImportDone()
+                if sameSession {
+                    self.logProgressIfNeeded(force: self.nextDownload == self.items.count && self.pendingDownloads == 0 && self.pendingVerifications == 0)
+                    self.checkImportDone()
+                }
             }
         }
     }
@@ -946,13 +988,13 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
         "\(name.lowercased())\u{1F}\(size)"
     }
 
-    private func localNameSizeIndex(_ destination: URL) -> [String: Int] {
+    private func localNameSizeIndex(_ destination: URL) -> [String: [URL]] {
         let mediaExtensions: Set<String> = [
             "jpg", "jpeg", "heic", "heif", "png", "webp", "gif", "tif", "tiff", "bmp",
             "dng", "raw", "cr2", "cr3", "nef", "arw", "raf", "rw2", "orf",
             "mov", "mp4", "m4v", "avi", "3gp", "mts", "m2ts"
         ]
-        var index: [String: Int] = [:]
+        var index: [String: [URL]] = [:]
         guard let enumerator = FileManager.default.enumerator(
             at: destination,
             includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]
@@ -961,45 +1003,13 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
             guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
                   values.isRegularFile == true,
                   let size = values.fileSize else { continue }
-            index[nameSizeKey(url.lastPathComponent, off_t(size)), default: 0] += 1
+            index[nameSizeKey(url.lastPathComponent, off_t(size)), default: []].append(url)
         }
         return index
     }
 
-    private func quickLocalExistsWithSize(at url: URL, expectedBytes: Int64) -> Bool {
-        guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
-              values.isRegularFile == true,
-              let size = values.fileSize else { return false }
-        return Int64(size) > 0 && (expectedBytes <= 0 || Int64(size) == expectedBytes)
-    }
-
-    private func manifestURL(in destination: URL) -> URL {
-        destination.appendingPathComponent(".iphone-import-manifest.tsv")
-    }
-
     private func loadManifest(in destination: URL) -> [String: ManifestEntry] {
-        guard let text = try? String(contentsOf: manifestURL(in: destination), encoding: .utf8) else { return [:] }
-        var map: [String: ManifestEntry] = [:]
-        for line in text.split(separator: "\n") {
-            let fields = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-            if fields.count >= 4 {
-                map[fields[0]] = ManifestEntry(
-                    identity: fields[0],
-                    relativePath: fields[1],
-                    verifiedBytes: Int64(fields[2]) ?? 0,
-                    sha256: fields[3].isEmpty ? nil : fields[3]
-                )
-            } else if fields.count == 2 {
-                // Backward-compatible with legacy 2-column TSV manifests
-                map[fields[0]] = ManifestEntry(
-                    identity: fields[0],
-                    relativePath: fields[1],
-                    verifiedBytes: 0,
-                    sha256: nil
-                )
-            }
-        }
-        return map
+        ManifestStore(directory: destination).load()
     }
 
     private func appendManifest(
@@ -1009,18 +1019,13 @@ final class iPhoneMediaTool: NSObject, ICDeviceBrowserDelegate, ICCameraDeviceDe
         sha256: String?,
         to destination: URL
     ) {
-        let safePath = sanitizeTSVField(relativePath)
-        let safeHash = sanitizeTSVField(sha256 ?? "")
-        let line = "\(identity)\t\(safePath)\t\(verifiedBytes)\t\(safeHash)\n"
-        let url = manifestURL(in: destination)
         manifestWriteQueue.sync {
-            if let handle = try? FileHandle(forWritingTo: url) {
-                handle.seekToEndOfFile()
-                handle.write(Data(line.utf8))
-                try? handle.close()
-            } else {
-                try? Data(line.utf8).write(to: url)
-            }
+            try? ManifestStore(directory: destination).save(ManifestEntry(
+                identity: identity,
+                relativePath: relativePath,
+                verifiedBytes: verifiedBytes,
+                sha256: sha256
+            ))
         }
     }
 
