@@ -15,7 +15,7 @@
     <nav class="rail-nav" aria-label="Workspace">
       <a class="nav-item active" href="#overview" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M12 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Overview</a>
       <a class="nav-item" href="#transfers"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Transfer history</a>
-      <a class="nav-item" href="#billing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12h8M12 8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Membership</a>
+      <a class="nav-item" href="#billing" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 12h8M12 8v8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Membership</a>
       <a class="nav-item" href="#support"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10h8M8 13h5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Support chat</a>
     </nav>
     <div class="rail-bottom"><div class="avatar" aria-hidden="true">⌂</div><div><b>Local-first transfers</b><small>Your photo files stay on this Mac</small></div></div>
@@ -38,7 +38,7 @@
             <form id="transfer-form" class="inline-form"><label>Transfer name<input name="label" maxlength="100" placeholder="e.g. December iPhone import" required></label><button class="primary-btn" type="submit">Add record</button></form>
             <div id="transfer-list" class="list"><p class="muted">Loading your records…</p></div>
           </section>
-          <section class="card" id="billing">
+          <section class="card" id="billing" hidden>
             <p class="eyebrow">Membership</p><h2>Photo Migrate Plus</h2><p>Support the project and get priority product support. Checkout opens securely on Stripe.</p>
             <ul class="checks"><li>Priority support queue</li><li>Help improve the migration tools</li><li>Subscription status managed through support</li></ul>
             <p id="subscription-status" class="muted">Checking plan status…</p><button class="primary-btn" id="checkout">Choose a plan</button><p id="billing-message" class="fine"></p>

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-product="photo-migrate" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · photo migrate</title>
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/shared.css">
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main">Skip to form</a>
+  <header class="auth-header">
+    <div class="container auth-header-inner">
+      <a class="brand-lockup" href="/" aria-label="photo migrate home">
+        <img class="brand-mark logo-light" src="/assets/brand/mark-light.svg" alt="" width="30" height="30">
+        <img class="brand-mark logo-dark" src="/assets/brand/mark-dark.svg" alt="" width="30" height="30">
+        <span class="brand-wordmark"><span class="w-light">photo</span> <span class="w-bold">migrate</span></span>
+      </a>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
+        <a class="btn btn-ghost" href="/signup?product=photo-migrate&amp;intent=waitlist"><span>Create account</span></a>
+        <a class="btn btn-ghost" href="/"><span>Back to home</span></a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="auth-main">
+    <section class="auth-card" aria-labelledby="signin-title">
+      <h1 id="signin-title" class="auth-title">Sign in</h1>
+      <p class="auth-sub">Already have an account? Sign in</p>
+      <div class="alert alert-review" data-auth-closed hidden>Sign-in isn't open yet.</div>
+      <div class="alert alert-error" data-form-alert role="alert" hidden></div>
+      <form class="form-stack" data-auth-form="signin" novalidate>
+        <div class="field">
+          <label for="signin-email">Email</label>
+          <input id="signin-email" class="input" type="email" name="email" autocomplete="email" inputmode="email" required aria-describedby="signin-email-err">
+          <p id="signin-email-err" class="field-error" data-error-email role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="signin-pw">Password</label>
+            <a class="field-link" href="/forgot-password?product=photo-migrate&amp;intent=waitlist">Forgot password?</a>
+          </div>
+          <div class="input-wrap">
+            <input id="signin-pw" class="input input-has-toggle" type="password" name="password" autocomplete="current-password" required aria-describedby="signin-pw-err">
+            <button class="pw-toggle" type="button" data-pw-toggle="signin-pw" aria-pressed="false"><span>Show</span></button>
+          </div>
+          <p id="signin-pw-err" class="field-error" data-error-password role="alert" hidden></p>
+        </div>
+        <button class="btn btn-primary btn-full" type="submit"><span>Sign in</span></button>
+      </form>
+      <div class="oauth-slot" data-oauth-slot hidden></div>
+      <div class="auth-footer-note"><a href="/signup?product=photo-migrate&amp;intent=waitlist">Join the waitlist</a></div>
+    </section>
+  </main>
+  <script src="/js/theme.js"></script>
+  <script src="/js/auth-adapter.js"></script>
+  <script src="/js/auth-page.js"></script>
+</body>
+</html>

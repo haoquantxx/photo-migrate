@@ -633,7 +633,7 @@ function createAuth(options = {}) {
     if (!email) return send(res, 400, { error: 'Enter a valid email address.' });
     const passwordProblem = passwordError(input.password);
     if (passwordProblem) return send(res, 400, { error: passwordProblem });
-    const redirectTo = `${appBase()}/auth.html`;
+    const redirectTo = `${appBase()}/verify-email`;
     const result = await authFetch(`signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
       body: { email, password: String(input.password) },
     });
@@ -727,7 +727,7 @@ function createAuth(options = {}) {
     const input = await readJson(req);
     const email = validEmail(input.email);
     if (!email) return send(res, 400, { error: 'Enter a valid email address.' });
-    const redirectTo = `${appBase()}/auth.html`;
+    const redirectTo = `${appBase()}/reset-password`;
     const result = await authFetch(`recover?redirect_to=${encodeURIComponent(redirectTo)}`, { body: { email } });
     if (result.status >= 500) return send(res, 503, { error: 'Accounts are not available right now.' });
     if (result.status === 429) return send(res, 429, { error: 'Too many attempts. Try again later.', code: 'RATE_LIMIT' });
@@ -826,14 +826,14 @@ function createAuth(options = {}) {
   async function handleConfirm(req, res, url) {
     const gate = limit(req, 'verify');
     if (!gate.ok) {
-      res.writeHead(302, { Location: '/auth.html?mode=signin&error=link', 'Cache-Control': 'no-store' });
+      res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
       return res.end();
     }
     const tokenHash = String(url.searchParams.get('token_hash') || '');
     const type = String(url.searchParams.get('type') || '');
     // Reject unexpected action types or malformed hashes (16..512 base64url chars) before hitting Supabase.
     if (!VERIFY_TYPES.has(type) || !/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash)) {
-      res.writeHead(302, { Location: '/auth.html?mode=signin&error=link', 'Cache-Control': 'no-store' });
+      res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
       return res.end();
     }
     try {
@@ -841,18 +841,18 @@ function createAuth(options = {}) {
       const accessToken = result.data?.access_token;
       const user = accessToken ? userFromPayload(result.data, accessToken) : null;
       if (!result.ok || !user) {
-        res.writeHead(302, { Location: '/auth.html?mode=signin&error=link', 'Cache-Control': 'no-store' });
+        res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
         return res.end();
       }
       sessionCookies(res, result.data);
       rotateCsrf(res);
       const active = currentSession();
       if (active) await bindUser(active, user);
-      const dest = type === 'recovery' ? '/auth.html?mode=reset' : safeNext(url.searchParams.get('next'));
+      const dest = type === 'recovery' ? '/reset-password' : (url.searchParams.get('next') ? safeNext(url.searchParams.get('next')) : '/waitlist/confirmed?product=photo-migrate');
       res.writeHead(302, { Location: dest, 'Cache-Control': 'no-store' });
       return res.end();
     } catch {
-      res.writeHead(302, { Location: '/auth.html?mode=signin&error=link', 'Cache-Control': 'no-store' });
+      res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
       return res.end();
     }
   }
@@ -956,6 +956,7 @@ function createAuth(options = {}) {
     beforeRoute,
     accountsConfigured,
     publicUser,
+    clearAuthCookies,
     MIN_PASSWORD_LENGTH,
     ACCESS_COOKIE,
     REFRESH_COOKIE,

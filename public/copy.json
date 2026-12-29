@@ -1,0 +1,93 @@
+{
+  "productName": "photo migrate",
+  "meta": {
+    "title": "photo migrate: move iPhone photos to your Mac | Waitlist",
+    "description": "Copy original photos and videos from iPhone to Mac. Only missing items move, every file is checked, and transfers resume after a disconnect. Join the list."
+  },
+  "hero": {
+    "headline": "Move your iPhone photos to your Mac, and know what made it.",
+    "subline": "photo migrate is built to copy original photos and videos from your iPhone to your Mac. It moves only the photos your Mac is missing, checks every file, and can carry on from its record if the connection drops. Join the waitlist to hear when it opens."
+  },
+  "howItWillWork": {
+    "heading": "How it will work",
+    "steps": [
+      {
+        "title": "Connect your iPhone to your Mac.",
+        "body": "Unlock your iPhone and connect it with a USB cable. The Mac tool reads your photo library directly."
+      },
+      {
+        "title": "Move only what's missing.",
+        "body": "photo migrate compares your iPhone with what's already on your Mac and copies only the items your Mac doesn't have, in their original format, with original dates kept."
+      },
+      {
+        "title": "Check the record.",
+        "body": "Each file is verified on disk before it's recorded. If the iPhone disconnects, reconnect and unlock it and the transfer continues from the record. Anything that failed for good is listed."
+      }
+    ]
+  },
+  "built": {
+    "heading": "What's built, and why it matters",
+    "lead": "Built so far, not open to the public yet.",
+    "items": [
+      {
+        "title": "A record of what transferred.",
+        "body": "A saved list of transferred files means a dropped connection doesn't leave you guessing where it stopped. Mac users report Image Capture dropping the iPhone mid-import (\"Camera disconnected while importing\"), which ends the transfer and makes it hard to see where it stopped (OS X Daily, Jan 2026)."
+      },
+      {
+        "title": "Checked file by file.",
+        "body": "Each file is verified on disk (existence, size and a SHA-256 checksum) before it's recorded."
+      },
+      {
+        "title": "Originals stay originals.",
+        "body": "HEIC, HEVC, RAW and MOV files are copied as they are, with edit sidecars and original dates kept."
+      },
+      {
+        "title": "Your photos stay on your devices.",
+        "body": "Transfers run on your Mac. The website stores account and transfer records, not your photos or videos."
+      }
+    ],
+    "limits": "With iCloud Photos on and \"Optimize iPhone Storage\", only originals stored on the iPhone appear over USB. Deleting photos over USB is permanent and skips Recently Deleted, and with iCloud Photos it can spread to your other devices."
+  },
+  "faq": {
+    "heading": "FAQ",
+    "items": [
+      {
+        "q": "Can I use photo migrate now?",
+        "a": "Not yet. Join the waitlist, and we'll email you when it opens."
+      },
+      {
+        "q": "Which direction does it move photos?",
+        "a": "From your iPhone to your Mac. Moving photos from Mac to iPhone is planned; see coming soon."
+      },
+      {
+        "q": "What happens if my iPhone disconnects?",
+        "a": "The transfer is built to continue from its saved record of what already transferred once you reconnect and unlock the iPhone. Failed files are retried, and anything that fails for good is listed."
+      },
+      {
+        "q": "Will it copy photos I already have?",
+        "a": "No. It compares your iPhone with your Mac and moves only the items your Mac is missing."
+      },
+      {
+        "q": "Are my photos uploaded anywhere?",
+        "a": "No. Transfers run between your iPhone and your Mac. The website keeps your account and transfer records, not your photos or videos."
+      }
+    ]
+  },
+  "comingSoon": {
+    "heading": "Coming soon",
+    "items": [
+      {
+        "title": "Mac to iPhone.",
+        "body": "Moving photos from your Mac to your iPhone. Stays here until it has been tested on a real phone."
+      }
+    ]
+  },
+  "cta": {
+    "primary": "Join the waitlist",
+    "alternative": "Create a free account",
+    "waitlistLine": "Creating an account adds you to the photo migrate waitlist.",
+    "postSignUp": "You're on the list. We'll email you when photo migrate opens.",
+    "signInLink": "Already have an account? Sign in",
+    "finePrint": "By creating an account you agree to the Terms and Privacy Policy."
+  }
+}

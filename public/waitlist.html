@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-product="photo-migrate" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>You're on the list · photo migrate</title>
+  <meta name="description" content="Copy original photos and videos from iPhone to Mac. Only missing items move, every file is checked, and transfers resume after a disconnect. Join the list.">
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/shared.css">
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="auth-header">
+    <div class="container auth-header-inner">
+      <a class="brand-lockup" href="/" aria-label="photo migrate home">
+        <img class="brand-mark" data-mark-light src="/assets/brand/mark-light.svg" alt="" width="30" height="30">
+        <img class="brand-mark" data-mark-dark src="/assets/brand/mark-dark.svg" alt="" width="30" height="30" hidden>
+        <span class="brand-wordmark"><span class="w-light">photo</span> <span class="w-bold">migrate</span></span>
+      </a>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
+        <a class="btn btn-ghost" href="/">Back to home</a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="auth-main">
+    <section class="auth-card" aria-labelledby="waitlist-title">
+      <h1 id="waitlist-title" class="auth-title">You're on the list</h1>
+      <p class="auth-sub">You're on the list. We'll email you when photo migrate opens.</p>
+      <p class="waitlist-status mono" data-waitlist-email></p>
+      <div class="alert alert-review" data-waitlist-closed hidden>The waitlist isn't open yet.</div>
+      <div class="alert alert-error" data-waitlist-error role="alert" hidden></div>
+      <button class="btn btn-full" type="button" data-sign-out>Sign out</button>
+    </section>
+  </main>
+  <script src="/js/theme.js"></script>
+  <script src="/js/auth-adapter.js"></script>
+  <script src="/js/waitlist-page.js"></script>
+</body>
+</html>

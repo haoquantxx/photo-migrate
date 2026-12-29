@@ -36,7 +36,8 @@ async function handle(req, res, url) {
       ok: true,
       databaseConfigured: transfers.isDatabaseConfigured(),
       aiConfigured: ai.settings().configured,
-      billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID),
+      billingConfigured: process.env.BILLING_ENABLED === '1' && Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID),
+      billingEnabled: process.env.BILLING_ENABLED === '1',
     });
   }
   if (req.method !== 'GET' && !checkOrigin(req)) {
@@ -78,12 +79,14 @@ async function handle(req, res, url) {
     return sendJson(res, 200, await support.chatWithSupport(user, body.message));
   }
   if (route === 'POST /api/billing/checkout') {
+    if (process.env.BILLING_ENABLED !== '1') return sendJson(res, 404, { error: 'Route not found.' });
     const user = currentUser();
     if (!user) return sendJson(res, 401, { error: 'Sign in to continue.' });
     const origin = process.env.APP_BASE_URL || `http://${req.headers.host}`;
     return sendJson(res, 200, await billing.createCheckout(user, origin));
   }
   if (route === 'GET /api/billing/status') {
+    if (process.env.BILLING_ENABLED !== '1') return sendJson(res, 404, { error: 'Route not found.' });
     const user = currentUser();
     if (!user) return sendJson(res, 401, { error: 'Sign in to continue.' });
     return sendJson(res, 200, await billing.getBillingStatus(user));
@@ -92,6 +95,7 @@ async function handle(req, res, url) {
 }
 
 async function webhook(req, res) {
+  if (process.env.BILLING_ENABLED !== '1') return sendJson(res, 404, { error: 'Route not found.' });
   const raw = await readBody(req, 1_000_000);
   return sendJson(res, 200, await billing.processWebhook(raw, req.headers['stripe-signature']));
 }
