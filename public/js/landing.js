@@ -1,5 +1,5 @@
 (() => {
-  // Smooth anchor navigation and landing page progressive enhancement for Photo Migrate.
+  // Smooth anchor navigation and landing page progressive enhancement for photo migrate.
   document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', (event) => {
       const target = document.querySelector(anchor.getAttribute('href'));

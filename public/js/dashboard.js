@@ -33,9 +33,12 @@
       csrfToken = window.photoMigrateCsrfToken?.() || '';
       const data = await request('/api/me');
       showRecords(data.transfers || []);
-      const billing = await request('/api/billing/status');
-      document.querySelector('#subscription-status').textContent = `Plan status: ${billing.status}`;
-      if (['active', 'trialing', 'past_due'].includes(billing.status)) document.querySelector('#checkout').hidden = true;
+      const billingCard = document.querySelector('#billing');
+      if (billingCard && !billingCard.hidden) {
+        const billing = await request('/api/billing/status');
+        document.querySelector('#subscription-status').textContent = `Plan status: ${billing.status}`;
+        if (['active', 'trialing', 'past_due'].includes(billing.status)) document.querySelector('#checkout').hidden = true;
+      }
     } catch { location.href = '/signin?next=/dashboard.html'; }
   }
 

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-product="photo-migrate" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check your email · photo migrate</title>
+  <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/shared.css">
+</head>
+<body class="auth-page">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="auth-header">
+    <div class="container auth-header-inner">
+      <a class="brand-lockup" href="/" aria-label="photo migrate home">
+        <img class="brand-mark logo-light" src="/assets/brand/mark-light.svg" alt="" width="30" height="30">
+        <img class="brand-mark logo-dark" src="/assets/brand/mark-dark.svg" alt="" width="30" height="30">
+        <span class="brand-wordmark"><span class="w-light">photo</span> <span class="w-bold">migrate</span></span>
+      </a>
+      <div class="header-actions">
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
+        <a class="btn btn-ghost" data-guest-only href="/signin?product=photo-migrate&amp;intent=waitlist"><span>Sign in</span></a>
+        <a class="btn btn-ghost" data-guest-only href="/signup?product=photo-migrate&amp;intent=waitlist"><span>Create account</span></a>
+        <a class="btn btn-ghost" data-user-only hidden href="/account"><span>Account</span></a>
+        <button class="btn btn-ghost" data-user-only hidden type="button" data-header-sign-out><span>Sign out</span></button>
+        <a class="btn btn-ghost" href="/"><span>Back to home</span></a>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="auth-main">
+    <section class="auth-card">
+      <h1 class="auth-title">Check your email</h1>
+      <p class="auth-sub" data-check-body>If a confirmation message arrives, open it to finish creating your account. Public confirmation email is not set up yet.</p>
+      <a class="btn btn-ghost btn-full" href="/signin?product=photo-migrate&amp;intent=waitlist"><span>Already have an account? Sign in</span></a>
+    </section>
+  </main>
+  <script src="/js/theme.js"></script>
+  <script src="/js/auth-page.js"></script>
+  <script src="/js/auth-adapter.js"></script>
+  <script src="/js/header-session.js"></script>
+</body>
+</html>

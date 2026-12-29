@@ -36,7 +36,8 @@ async function handle(req, res, url) {
       ok: true,
       databaseConfigured: transfers.isDatabaseConfigured(),
       aiConfigured: ai.settings().configured,
-      billingConfigured: Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID),
+      billingConfigured: process.env.BILLING_ENABLED === '1' && Boolean(process.env.STRIPE_SECRET_KEY && process.env.STRIPE_PRICE_ID),
+      billingEnabled: process.env.BILLING_ENABLED === '1',
     });
   }
   if (req.method !== 'GET' && !checkOrigin(req)) {
@@ -77,6 +78,9 @@ async function handle(req, res, url) {
     const body = await readJson(req);
     return sendJson(res, 200, await support.chatWithSupport(user, body.message));
   }
+  if (url.pathname.startsWith('/api/billing') && process.env.BILLING_ENABLED !== '1') {
+    return sendJson(res, 404, { error: 'Route not found.' });
+  }
   if (route === 'POST /api/billing/checkout') {
     const user = currentUser();
     if (!user) return sendJson(res, 401, { error: 'Sign in to continue.' });
@@ -92,6 +96,7 @@ async function handle(req, res, url) {
 }
 
 async function webhook(req, res) {
+  if (process.env.BILLING_ENABLED !== '1') return sendJson(res, 404, { error: 'Route not found.' });
   const raw = await readBody(req, 1_000_000);
   return sendJson(res, 200, await billing.processWebhook(raw, req.headers['stripe-signature']));
 }

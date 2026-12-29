@@ -1,0 +1,75 @@
+:root {
+  /* neutrals */
+  --ink: #101820;
+  --ink2: #2A3744;
+  --slate: #5B6773;
+  --mist: #DDE1E5;
+  --paper: #F6F3EC;
+  --white: #FFFFFF;
+  /* music-migrate: Coral */
+  --accent-music-migrate-fill: #FF5B3A;
+  --accent-music-migrate-on-fill: #101820;
+  --accent-music-migrate-text: #C93412;
+  --accent-music-migrate-light: #FF8A70;
+  --accent-music-migrate-tint: #FFE3DB;
+  /* photo-migrate: Cobalt */
+  --accent-photo-migrate-fill: #3B5BFF;
+  --accent-photo-migrate-on-fill: #FFFFFF;
+  --accent-photo-migrate-text: #2B45D6;
+  --accent-photo-migrate-light: #8FA0FF;
+  --accent-photo-migrate-tint: #DFE5FF;
+  /* ai-photo-enhanced: Teal */
+  --accent-ai-photo-enhanced-fill: #0E9AA7;
+  --accent-ai-photo-enhanced-on-fill: #101820;
+  --accent-ai-photo-enhanced-text: #0A6F79;
+  --accent-ai-photo-enhanced-light: #4FC3CE;
+  --accent-ai-photo-enhanced-tint: #D8F0F2;
+  /* dating-app: Rose */
+  --accent-dating-app-fill: #CC3363;
+  --accent-dating-app-on-fill: #FFFFFF;
+  --accent-dating-app-text: #B02A57;
+  --accent-dating-app-light: #F08AAB;
+  --accent-dating-app-tint: #FADCE6;
+  /* job-agent: Plum */
+  --accent-job-agent-fill: #7B4BC4;
+  --accent-job-agent-on-fill: #FFFFFF;
+  --accent-job-agent-text: #6538AE;
+  --accent-job-agent-light: #B79BE6;
+  --accent-job-agent-tint: #E9DFF7;
+  /* ecommerce: Brown */
+  --accent-ecommerce-fill: #9A5B22;
+  --accent-ecommerce-on-fill: #FFFFFF;
+  --accent-ecommerce-text: #7E4A1B;
+  --accent-ecommerce-light: #D9A066;
+  --accent-ecommerce-tint: #F1E3D3;
+  /* content-creator: Orchid */
+  --accent-content-creator-fill: #CB52DA;
+  --accent-content-creator-on-fill: #101820;
+  --accent-content-creator-text: #8E2FAE;
+  --accent-content-creator-light: #D79BE8;
+  --accent-content-creator-tint: #F3E0F8;
+  /* location-app: Lime */
+  --accent-location-app-fill: #84B71A;
+  --accent-location-app-on-fill: #101820;
+  --accent-location-app-text: #4F7300;
+  --accent-location-app-light: #A9D64F;
+  --accent-location-app-tint: #E8F3CC;
+  /* verified:  */
+  --status-verified-fill: #147650;
+  --status-verified-on-fill: #FFFFFF;
+  --status-verified-text: #147650;
+  --status-verified-light: #5CC79A;
+  --status-verified-tint: #DDF1E8;
+  /* review:  */
+  --status-review-fill: #F2A93B;
+  --status-review-on-fill: #101820;
+  --status-review-text: #8A5300;
+  --status-review-light: #F2A93B;
+  --status-review-tint: #FDEFD6;
+  /* error:  */
+  --status-error-fill: #B3261E;
+  --status-error-on-fill: #FFFFFF;
+  --status-error-text: #B3261E;
+  --status-error-light: #F28B82;
+  --status-error-tint: #F9DEDC;
+}
