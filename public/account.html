@@ -30,20 +30,22 @@
       <div class="form-stack">
         <button class="btn btn-full" type="button" data-sign-out><span>Sign out</span></button>
       </div>
-      <h2 class="auth-title" style="font-size:1.25rem;margin-top:2rem;">Delete my account</h2>
-      <p class="auth-sub">This removes your photo migrate account. Type DELETE or re-enter your password to confirm.</p>
-      <div class="alert alert-error" data-delete-alert role="alert" hidden></div>
-      <form class="form-stack" data-delete-form novalidate>
-        <div class="field">
-          <label for="delete-confirm">Type DELETE</label>
-          <input id="delete-confirm" class="input" type="text" name="confirm" autocomplete="off">
-        </div>
-        <div class="field">
-          <label for="delete-password">Or re-enter your password</label>
-          <input id="delete-password" class="input" type="password" name="password" autocomplete="current-password">
-        </div>
-        <button class="btn btn-full" type="submit"><span>Delete my account</span></button>
-      </form>
+      <div class="account-danger">
+        <h2 class="auth-title account-danger-title">Delete my account</h2>
+        <p class="auth-sub">This removes your photo migrate account. Type DELETE or re-enter your password to confirm.</p>
+        <div class="alert alert-error" data-delete-alert role="alert" hidden></div>
+        <form class="form-stack" data-delete-form novalidate>
+          <div class="field">
+            <label for="delete-confirm">Type DELETE</label>
+            <input id="delete-confirm" class="input" type="text" name="confirm" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="delete-password">Or re-enter your password</label>
+            <input id="delete-password" class="input" type="password" name="password" autocomplete="current-password">
+          </div>
+          <button class="btn btn-danger btn-full" type="submit"><span>Delete my account</span></button>
+        </form>
+      </div>
     </section>
   </main>
   <script src="/js/theme.js"></script>

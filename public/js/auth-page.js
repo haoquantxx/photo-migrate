@@ -74,7 +74,7 @@
 
     const params = new URLSearchParams(window.location.search);
     if (document.querySelector('[data-check-body]') && params.get('flow') === 'reset') {
-      document.querySelector('[data-check-body]').textContent = 'If an account exists for that email, we sent password reset instructions.';
+      document.querySelector('[data-check-body]').textContent = 'Password reset email is not set up yet.';
     }
     if (document.querySelector('[data-verify-expired]') && (params.get('error') === 'link' || params.get('state') === 'expired-link')) {
       document.querySelector('[data-verify-ok]').hidden = true;

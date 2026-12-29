@@ -6,7 +6,7 @@
   },
   "hero": {
     "headline": "Move your iPhone photos to your Mac, and know what made it.",
-    "subline": "photo migrate is built to copy original photos and videos from your iPhone to your Mac. It moves only the photos your Mac is missing, checks every file, and can carry on from its record if the connection drops. Join the waitlist to hear when it opens."
+    "subline": "photo migrate is built to copy original photos and videos from your iPhone to your Mac. It moves only the photos your Mac is missing, checks every file, and can carry on from its record if the connection drops. Join the waitlist to be first in line."
   },
   "howItWillWork": {
     "heading": "How it will work",
@@ -31,7 +31,7 @@
     "items": [
       {
         "title": "A record of what transferred.",
-        "body": "A saved list of transferred files means a dropped connection doesn't leave you guessing where it stopped. Mac users report Image Capture dropping the iPhone mid-import (\"Camera disconnected while importing\"), which ends the transfer and makes it hard to see where it stopped (OS X Daily, Jan 2026)."
+        "body": "A saved list of transferred files means a dropped connection doesn't leave you guessing where it stopped."
       },
       {
         "title": "Checked file by file.",
@@ -53,7 +53,7 @@
     "items": [
       {
         "q": "Can I use photo migrate now?",
-        "a": "Not yet. Join the waitlist, and we'll email you when it opens."
+        "a": "Not yet. Join the waitlist to be first in line."
       },
       {
         "q": "Which direction does it move photos?",
@@ -86,7 +86,7 @@
     "primary": "Join the waitlist",
     "alternative": "Create a free account",
     "waitlistLine": "Creating an account adds you to the photo migrate waitlist.",
-    "postSignUp": "You're on the list. We'll email you when photo migrate opens.",
+    "postSignUp": "You're on the list. We'll keep your place until photo migrate opens.",
     "signInLink": "Already have an account? Sign in",
     "finePrint": "By creating an account you agree to the Terms and Privacy Policy."
   }

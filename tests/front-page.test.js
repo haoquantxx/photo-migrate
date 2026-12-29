@@ -54,6 +54,8 @@ test('front pages render waitlist copy and hide placeholders', async () => {
     assert.match(home.body, /\/signup\?product=photo-migrate&amp;intent=waitlist/);
     assert.match(home.body, /<span>Join the waitlist<\/span>/);
     assert.doesNotMatch(home.body, /href="\/privacy"|href="\/terms"/);
+    assert.match(home.body, /Not yet\. Join the waitlist to be first in line\./);
+    assert.doesNotMatch(home.body, /we'll email you|We'll email you|OS X Daily|Camera disconnected while importing/);
     const signin = await request(8791, '/signin');
     assert.match(signin.body, /<span>Create account<\/span>/);
     const signinHeader = signin.body.split('</header>')[0];
@@ -185,6 +187,11 @@ test('copy file ships no bracket markers and uses the plain product name', () =>
   const home = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
   assert.doesNotMatch(home, /photomigrate|Photo Migrate/);
   assert.match(home, /photo migrate/);
+  const confirmed = fs.readFileSync(path.join(ROOT, 'public/waitlist-confirmed.html'), 'utf8');
+  assert.doesNotMatch(confirmed, /we'll email you|We'll email you/);
+  const account = fs.readFileSync(path.join(ROOT, 'public/account.html'), 'utf8');
+  assert.match(account, /btn-danger/);
+  assert.match(account, /account-danger/);
 });
 
 test('browser waitlist code posts to /waitlist and never calls the RPC', () => {
