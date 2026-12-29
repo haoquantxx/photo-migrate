@@ -50,15 +50,23 @@ test('front pages render waitlist copy and hide placeholders', async () => {
       assert.doesNotMatch(res.body, /\$\d/);
     }
     const home = await request(8791, '/');
-    assert.match(home.body, /Move your iPhone photos to your Mac, and know what made it\./);
+    assert.match(home.body, /A photo transfer that picks up where it stopped\./);
     assert.match(home.body, /\/signup\?product=photo-migrate&amp;intent=waitlist/);
     assert.match(home.body, /<span>Join the waitlist<\/span>/);
-    assert.match(home.body, /Copy the iPhone photos your Mac doesn't have yet, check every file, and pick up again if the connection drops\./);
+    assert.match(home.body, /It will copy only the iPhone photos your Mac doesn't have yet, check every file, and pick up again if the connection drops\./);
+    assert.match(home.body, /Only missing items will move, every file will be checked, transfers will resume after a drop\. Waitlist\./);
     assert.match(home.body, /Can I use photo migrate now\?/);
-    assert.match(home.body, /photo migrate compares your iPhone with what's already on your Mac and copies only the items your Mac doesn't have, in their original format, with original dates kept\./);
-    assert.doesNotMatch(home.body, /photo migrate copies original photos and videos from your iPhone to your Mac/);
+    assert.match(home.body, /A record of what transferred\./);
+    assert.match(home.body, /Your photos stay on your devices\./);
+    assert.match(home.body, /Planned Mac app — today's tool is command-line\./);
+    assert.match(home.body, /hero-v2\/photo-migrate-desktop-1600x1200-light\.png/);
+    assert.match(home.body, /Each file will be verified on disk/);
+    assert.doesNotMatch(home.body, /Each file is verified on disk/);
     assert.match(home.body, /Sign-up is 16\+\. By creating an account you agree to the <a href="\/terms">Terms<\/a> and <a href="\/privacy">Privacy Policy<\/a>\./);
     assert.doesNotMatch(home.body, /Creating an account adds you to the photo migrate waitlist/);
+    assert.match(home.body, /href="\/contact">Privacy<\/a>/);
+    assert.match(home.body, /href="\/contact">Terms<\/a>/);
+    assert.match(home.body, /href="\/contact">Contact<\/a>/);
     assert.match(home.body, /Not yet\. You can join the waitlist now\./);
     assert.match(home.body, /photo migrate: move iPhone photos to your Mac \| Waitlist/);
     assert.doesNotMatch(home.body, /we'll email you|We'll email you|hear when it opens|tell you when it opens|OS X Daily|Camera disconnected while importing/);
@@ -606,6 +614,13 @@ test('home and sign-up do not scroll sideways at 390px', async () => {
       deviceScaleFactor: 1,
       mobile: true,
     });
+    for (const width of [360, 390, 768, 1440]) {
+      await send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: width === 390 ? 844 : 900,
+        deviceScaleFactor: 1,
+        mobile: width <= 390,
+      });
     for (const route of ['/', '/signup']) {
       await send('Page.navigate', { url: `http://127.0.0.1:8796${route}` });
       await new Promise((resolve) => setTimeout(resolve, 500));
@@ -614,8 +629,9 @@ test('home and sign-up do not scroll sideways at 390px', async () => {
         returnByValue: true,
       });
       const metrics = evaluated.result.result.value;
-      assert.equal(metrics.clientWidth, 390, `${route} should use a 390px viewport`);
-      assert.ok(metrics.scrollWidth <= metrics.clientWidth, `${route} scrollWidth ${metrics.scrollWidth} exceeds ${metrics.clientWidth}`);
+      assert.ok(metrics.clientWidth <= width, `${route} clientWidth ${metrics.clientWidth} should stay within ${width}px`);
+      assert.ok(metrics.scrollWidth <= metrics.clientWidth, `${route} at ${width}px scrollWidth ${metrics.scrollWidth} exceeds ${metrics.clientWidth}`);
+    }
     }
     ws.close();
   } finally {

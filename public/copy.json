@@ -2,26 +2,27 @@
   "productName": "photo migrate",
   "meta": {
     "title": "photo migrate: move iPhone photos to your Mac | Waitlist",
-    "description": "Copy original photos and videos from iPhone to Mac. Only missing items move, every file is checked, and transfers resume after a disconnect. Join the list."
+    "description": "Copy original photos and videos from iPhone to Mac. Only missing items will move, every file will be checked, transfers will resume after a drop. Waitlist."
   },
   "hero": {
-    "headline": "Move your iPhone photos to your Mac, and know what made it.",
-    "subline": "Copy the iPhone photos your Mac doesn't have yet, check every file, and pick up again if the connection drops."
+    "headline": "A photo transfer that picks up where it stopped.",
+    "subline": "It will copy only the iPhone photos your Mac doesn't have yet, check every file, and pick up again if the connection drops.",
+    "longSubline": "photo migrate is being built to copy original photos and videos from your iPhone to your Mac. It will move only the photos your Mac is missing, check every file, and be able to carry on from its record if the connection drops. Join the waitlist."
   },
   "howItWillWork": {
     "heading": "How it will work",
     "steps": [
       {
         "title": "Connect your iPhone to your Mac.",
-        "body": "Unlock your iPhone and connect it with a USB cable. The Mac tool reads your photo library directly."
+        "body": "Unlock your iPhone and connect it with a USB cable. The Mac tool will read your photo library directly."
       },
       {
         "title": "Move only what's missing.",
-        "body": "photo migrate compares your iPhone with what's already on your Mac and copies only the items your Mac doesn't have, in their original format, with original dates kept."
+        "body": "photo migrate will compare your iPhone with what's already on your Mac and copy only the items your Mac doesn't have, in their original format, with original dates kept."
       },
       {
         "title": "Check the record.",
-        "body": "Each file is verified on disk before it's recorded. If the iPhone disconnects, reconnect and unlock it and the transfer continues from the record. Anything that failed for good is listed."
+        "body": "Each file will be verified on disk before it's recorded. If the iPhone disconnects, reconnect and unlock it and the transfer will continue from the record. Anything that failed for good will be listed."
       }
     ]
   },
@@ -31,19 +32,19 @@
     "items": [
       {
         "title": "A record of what transferred.",
-        "body": "A saved list of transferred files means a dropped connection doesn't leave you guessing where it stopped."
+        "body": "A saved list of transferred files will mean a dropped connection doesn't leave you guessing where it stopped."
       },
       {
         "title": "Checked file by file.",
-        "body": "Each file is verified on disk (existence, size and a SHA-256 checksum) before it's recorded."
+        "body": "Each file will be verified on disk (existence, size and a SHA-256 checksum) before it's recorded."
       },
       {
         "title": "Originals stay originals.",
-        "body": "HEIC, HEVC, RAW and MOV files are copied as they are, with edit sidecars and original dates kept."
+        "body": "HEIC, HEVC, RAW and MOV files will be copied as they are, with edit sidecars and original dates kept."
       },
       {
         "title": "Your photos stay on your devices.",
-        "body": "Transfers run on your Mac. The website stores account and transfer records, not your photos or videos."
+        "body": "Transfers will run on your Mac. The website stores account and transfer records, not your photos or videos."
       }
     ],
     "limits": "With iCloud Photos on and \"Optimize iPhone Storage\", only originals stored on the iPhone appear over USB. Deleting photos over USB is permanent and skips Recently Deleted, and with iCloud Photos it can spread to your other devices."
@@ -61,15 +62,15 @@
       },
       {
         "q": "What happens if my iPhone disconnects?",
-        "a": "The transfer is built to continue from its saved record of what already transferred once you reconnect and unlock the iPhone. Failed files are retried, and anything that fails for good is listed."
+        "a": "The transfer will continue from its saved record of what already transferred once you reconnect and unlock the iPhone. Failed files will be retried, and anything that fails for good will be listed."
       },
       {
         "q": "Will it copy photos I already have?",
-        "a": "No. It compares your iPhone with your Mac and moves only the items your Mac is missing."
+        "a": "No. It will compare your iPhone with your Mac and move only the items your Mac is missing."
       },
       {
         "q": "Are my photos uploaded anywhere?",
-        "a": "No. Transfers run between your iPhone and your Mac. The website keeps your account and transfer records, not your photos or videos."
+        "a": "No. Transfers will run between your iPhone and your Mac. The website keeps your account and transfer records, not your photos or videos."
       }
     ]
   },
