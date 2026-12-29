@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+  <title>Build from scratch — Photo Migrate</title><link rel="stylesheet" href="/css/landing.css">
+</head>
+<body>
+  <header class="site-header"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 6.5h8.5A2.5 2.5 0 0 1 18 9v8.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="5" y="8.5" width="10.5" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></span> photo migrate</a><a href="/">Home</a></header>
+  <main class="policy wrap">
+    <p class="eyebrow">Developer notebook</p><h1>Build it from scratch on a Mac.</h1>
+    <p>The complete <a href="/SETUP.md">SETUP.md guide</a> includes provider setup, database creation, local launch, and troubleshooting. The commands below are the short path from a clean Mac to a running site.</p>
+    <h2>Install Node and Git</h2>
+    <pre><code>xcode-select --install
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+brew install git node
+node --version
+npm --version</code></pre>
+    <h2>Get the source and configure it</h2>
+    <pre><code>git clone https://github.com/YOUR-ACCOUNT/photo-migrate.git
+cd photo-migrate
+cp .env.example .photo-migrate.env
+export PHOTO_MIGRATE_ENV="$PWD/.photo-migrate.env"
+open -a TextEdit .photo-migrate.env</code></pre>
+    <p>Add Supabase project URL, anon key, and service role key to `.photo-migrate.env`. In a new Supabase project, open SQL Editor and run `supabase/schema.sql`. Stripe and AI providers are optional; leave their settings blank until configured.</p>
+    <h2>Start the website</h2><pre><code>npm start</code></pre>
+    <p>Open <a href="http://127.0.0.1:8787">http://127.0.0.1:8787</a>. The web app uses Node built-ins, so npm package installation is not needed. Build the iPhone utility separately with the commands in the full setup guide.</p>
+  </main>
+</body>
+</html>

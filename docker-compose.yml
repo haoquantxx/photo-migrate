@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    command: ["node", "src/server.js"]
+    ports:
+      - "127.0.0.1:8787:8787"
+    restart: unless-stopped
+
+  worker:
+    build: .
+    env_file: .env
+    command: ["node", "src/worker.js"]
+    restart: unless-stopped
