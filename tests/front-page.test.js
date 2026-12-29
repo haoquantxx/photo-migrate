@@ -53,9 +53,12 @@ test('front pages render waitlist copy and hide placeholders', async () => {
     assert.match(home.body, /Move your iPhone photos to your Mac, and know what made it\./);
     assert.match(home.body, /\/signup\?product=photo-migrate&amp;intent=waitlist/);
     assert.match(home.body, /<span>Join the waitlist<\/span>/);
-    assert.doesNotMatch(home.body, /href="\/privacy"|href="\/terms"/);
     assert.match(home.body, /Copy the iPhone photos your Mac doesn't have yet, check every file, and pick up again if the connection drops\./);
-    assert.match(home.body, /Can I use it now\?/);
+    assert.match(home.body, /Can I use photo migrate now\?/);
+    assert.match(home.body, /photo migrate compares your iPhone with what's already on your Mac and copies only the items your Mac doesn't have, in their original format, with original dates kept\./);
+    assert.doesNotMatch(home.body, /photo migrate copies original photos and videos from your iPhone to your Mac/);
+    assert.match(home.body, /Sign-up is 16\+\. By creating an account you agree to the <a href="\/terms">Terms<\/a> and <a href="\/privacy">Privacy Policy<\/a>\./);
+    assert.doesNotMatch(home.body, /Creating an account adds you to the photo migrate waitlist/);
     assert.match(home.body, /Not yet\. You can join the waitlist now\./);
     assert.match(home.body, /photo migrate: move iPhone photos to your Mac \| Waitlist/);
     assert.doesNotMatch(home.body, /we'll email you|We'll email you|hear when it opens|tell you when it opens|OS X Daily|Camera disconnected while importing/);
@@ -67,6 +70,16 @@ test('front pages render waitlist copy and hide placeholders', async () => {
     assert.match(signup.body, /<span>Sign in<\/span>/);
     assert.match(signup.body, /I'm 16 or older/);
     assert.match(signup.body, /Sign-up is 16\+\. By creating an account you agree to the <a href="\/terms">Terms<\/a> and <a href="\/privacy">Privacy Policy<\/a>\./);
+    assert.match(signup.body, /data-signup-plain>Create a free account/);
+    assert.match(signup.body, /data-signup-waitlist hidden>Creating an account adds you to the photo migrate waitlist/);
+    const setup = await request(8791, '/setup.html');
+    assert.equal(setup.status, 200);
+    assert.match(setup.body, /photo migrate/);
+    assert.doesNotMatch(setup.body, /Photo Migrate/);
+    const authUi = await request(8791, '/js/auth-ui.js');
+    assert.doesNotMatch(authUi.body, /Photo Migrate/);
+    const landingJs = await request(8791, '/js/landing.js');
+    assert.doesNotMatch(landingJs.body, /Photo Migrate/);
     const privacy = await request(8791, '/privacy');
     assert.match(privacy.body, /being finalised/);
     const terms = await request(8791, '/terms');
@@ -198,6 +211,7 @@ test('copy file ships no bracket markers and uses the plain product name', () =>
   assert.match(home, /photo migrate/);
   const confirmed = fs.readFileSync(path.join(ROOT, 'public/waitlist-confirmed.html'), 'utf8');
   assert.match(confirmed, /You're on the list for photo migrate\./);
+  assert.match(confirmed, /Your account is already on the waitlist for photo migrate\./);
   assert.doesNotMatch(confirmed, /we'll email you|We'll email you|hear when it opens|tell you when it opens/);
   const account = fs.readFileSync(path.join(ROOT, 'public/account.html'), 'utf8');
   assert.match(account, /btn-danger/);
@@ -517,5 +531,95 @@ test('signup requires the 16+ checkbox and email confirm uses token_hash verify'
     if (previous.url === undefined) delete process.env.SUPABASE_URL; else process.env.SUPABASE_URL = previous.url;
     if (previous.key === undefined) delete process.env.SUPABASE_ANON_KEY; else process.env.SUPABASE_ANON_KEY = previous.key;
     if (previous.base === undefined) delete process.env.APP_BASE_URL; else process.env.APP_BASE_URL = previous.base;
+  }
+});
+
+function chromeBinary() {
+  for (const candidate of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
+    try {
+      require('node:child_process').execFileSync('which', [candidate], { stdio: 'ignore' });
+      return candidate;
+    } catch {
+      // Try the next installed browser.
+    }
+  }
+  return null;
+}
+
+test('home and sign-up do not scroll sideways at 390px', async () => {
+  const { spawn } = require('node:child_process');
+  const os = require('node:os');
+  const chrome = chromeBinary();
+  assert.ok(chrome, 'Chrome is required for the 390px overflow check');
+  process.env.HOST = '127.0.0.1';
+  process.env.PORT = '8796';
+  const listening = startServer();
+  await new Promise((resolve) => listening.once('listening', resolve));
+  const debugPort = 9400 + Math.floor(Math.random() * 200);
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'pm-overflow-'));
+  const browser = spawn(chrome, [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    `--remote-debugging-port=${debugPort}`,
+    `--user-data-dir=${userData}`,
+    'about:blank',
+  ], { stdio: 'ignore' });
+  try {
+    let tabs;
+    for (let i = 0; i < 50; i += 1) {
+      try {
+        tabs = await new Promise((resolve, reject) => {
+          http.get(`http://127.0.0.1:${debugPort}/json`, (res) => {
+            const chunks = [];
+            res.on('data', (chunk) => chunks.push(chunk));
+            res.on('end', () => resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))));
+          }).on('error', reject);
+        });
+        break;
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+    assert.ok(tabs, 'Chrome debugging endpoint should start');
+    const page = tabs.find((tab) => tab.type === 'page');
+    const ws = new WebSocket(page.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener('open', resolve);
+      ws.addEventListener('error', reject);
+    });
+    let nextId = 0;
+    const pending = new Map();
+    ws.addEventListener('message', (event) => {
+      const message = JSON.parse(event.data);
+      if (message.id && pending.has(message.id)) pending.get(message.id)(message);
+    });
+    const send = (method, params = {}) => {
+      const id = ++nextId;
+      ws.send(JSON.stringify({ id, method, params }));
+      return new Promise((resolve) => pending.set(id, resolve));
+    };
+    await send('Page.enable');
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    for (const route of ['/', '/signup']) {
+      await send('Page.navigate', { url: `http://127.0.0.1:8796${route}` });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const evaluated = await send('Runtime.evaluate', {
+        expression: '({ scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth })',
+        returnByValue: true,
+      });
+      const metrics = evaluated.result.result.value;
+      assert.equal(metrics.clientWidth, 390, `${route} should use a 390px viewport`);
+      assert.ok(metrics.scrollWidth <= metrics.clientWidth, `${route} scrollWidth ${metrics.scrollWidth} exceeds ${metrics.clientWidth}`);
+    }
+    ws.close();
+  } finally {
+    browser.kill();
+    await new Promise((resolve) => server.close(resolve));
   }
 });

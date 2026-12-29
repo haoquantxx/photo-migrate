@@ -73,6 +73,12 @@
     }
 
     const params = new URLSearchParams(window.location.search);
+    if (params.get('intent') === 'waitlist') {
+      const plain = document.querySelector('[data-signup-plain]');
+      const waitlist = document.querySelector('[data-signup-waitlist]');
+      if (plain) plain.hidden = true;
+      if (waitlist) waitlist.hidden = false;
+    }
     if (document.querySelector('[data-check-body]') && params.get('flow') === 'reset') {
       document.querySelector('[data-check-body]').textContent = 'Password reset email is not set up yet.';
     }

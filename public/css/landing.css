@@ -645,7 +645,7 @@ details p { margin: 0 0 14px; color: var(--muted); }
   .demo-tab { padding: 0 8px; font-size: 12px; }
 }
 
-/* Photo Migrate marketing sections reuse the same landing page system. */
+/* photo migrate marketing sections reuse the same landing page system. */
 .marketing-page .header-nav > a:not(.btn) { color: rgba(247, 247, 251, .88); }
 .marketing-page .header-nav .btn-primary { background: linear-gradient(135deg, #fb5c74, #6b4dff); }
 .marketing-page .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 8px; }

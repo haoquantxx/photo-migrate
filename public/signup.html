@@ -7,7 +7,7 @@
   <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/shared.css">
 </head>
-<body class="auth-page">
+<body class="auth-page auth-signup">
   <a class="skip-link" href="#main">Skip to form</a>
   <header class="auth-header">
     <div class="container auth-header-inner">
@@ -29,7 +29,8 @@
   <main id="main" class="auth-main">
     <section class="auth-card" aria-labelledby="signup-title">
       <h1 id="signup-title" class="auth-title">Create a free account</h1>
-      <p class="auth-sub">Creating an account adds you to the photo migrate waitlist.</p>
+      <p class="auth-sub" data-signup-plain>Create a free account</p>
+      <p class="auth-sub" data-signup-waitlist hidden>Creating an account adds you to the photo migrate waitlist.</p>
       <div class="alert alert-review" data-auth-closed hidden>Sign-in isn't open yet.</div>
       <div class="alert alert-error" data-form-alert role="alert" hidden></div>
       <form class="form-stack" data-auth-form="signup" novalidate>

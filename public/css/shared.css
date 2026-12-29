@@ -1054,8 +1054,12 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   min-height: 64px;
+  min-width: 0;
 }
+.auth-header .brand-lockup { min-width: 0; }
+.auth-header .header-actions { min-width: 0; flex: none; }
 .auth-main {
   flex: 1;
   display: flex;
@@ -1376,6 +1380,9 @@ button { cursor: pointer; }
   .theme-toggle, .menu-toggle { width: 32px; height: 32px; flex: none; }
   .header-actions .btn { padding: 0 8px; min-height: 36px; font-size: 12px; }
   .header-actions .btn-ghost { padding: 0 4px; }
+  .auth-signup .header-actions a[href^="/signup"],
+  .auth-signin .header-actions a[href^="/signin"],
+  .auth-page:not(.auth-signin) .header-actions a[href^="/signup"] { display: none; }
   .hero-title { font-size: 31px; }
   .hero-cta-row { width: 100%; }
   .hero-cta-row .btn { flex: 1 1 auto; padding: 10px 14px; font-size: 14px; }
@@ -1388,6 +1395,13 @@ button { cursor: pointer; }
   .waitlist-card, .cta-band, .auth-card { padding: 24px 18px; }
   .footer-grid { grid-template-columns: 1fr; gap: 24px; }
   .footer-links { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 380px) {
+  .site-header .header-actions a[href^="/signup"] { display: none; }
+  .auth-header .container { padding: 0 10px; }
+  .auth-header .brand-wordmark { font-size: 13px; }
+  .auth-header .header-actions .btn-ghost { padding: 0 2px; font-size: 11px; }
 }
 
 .hero-visual-slot.hero-visual-slot--asset { display:block; width:100%; aspect-ratio:16/10; padding:0; overflow:hidden; gap:0; background:var(--canvas); }
