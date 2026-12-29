@@ -6,7 +6,7 @@
   },
   "hero": {
     "headline": "Move your iPhone photos to your Mac, and know what made it.",
-    "subline": "photo migrate is built to copy original photos and videos from your iPhone to your Mac. It moves only the photos your Mac is missing, checks every file, and can carry on from its record if the connection drops. Join the waitlist to be first in line."
+    "subline": "Copy the iPhone photos your Mac doesn't have yet, check every file, and pick up again if the connection drops."
   },
   "howItWillWork": {
     "heading": "How it will work",
@@ -17,7 +17,7 @@
       },
       {
         "title": "Move only what's missing.",
-        "body": "photo migrate compares your iPhone with what's already on your Mac and copies only the items your Mac doesn't have, in their original format, with original dates kept."
+        "body": "photo migrate copies original photos and videos from your iPhone to your Mac. It compares your iPhone with what's already on your Mac and copies only the items your Mac doesn't have, in their original format, with original dates kept."
       },
       {
         "title": "Check the record.",
@@ -52,8 +52,8 @@
     "heading": "FAQ",
     "items": [
       {
-        "q": "Can I use photo migrate now?",
-        "a": "Not yet. Join the waitlist to be first in line."
+        "q": "Can I use it now?",
+        "a": "Not yet. You can join the waitlist now."
       },
       {
         "q": "Which direction does it move photos?",
@@ -86,7 +86,7 @@
     "primary": "Join the waitlist",
     "alternative": "Create a free account",
     "waitlistLine": "Creating an account adds you to the photo migrate waitlist.",
-    "postSignUp": "You're on the list. We'll keep your place until photo migrate opens.",
+    "postSignUp": "You're on the list for photo migrate.",
     "signInLink": "Already have an account? Sign in",
     "finePrint": "By creating an account you agree to the Terms and Privacy Policy."
   }

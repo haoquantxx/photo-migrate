@@ -19,14 +19,18 @@
       </a>
       <div class="header-actions">
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
-        <a class="btn btn-ghost" href="/">Back to home</a>
+        <a class="btn btn-ghost" data-guest-only href="/signin?product=photo-migrate&amp;intent=waitlist"><span>Sign in</span></a>
+        <a class="btn btn-ghost" data-guest-only href="/signup?product=photo-migrate&amp;intent=waitlist"><span>Create account</span></a>
+        <a class="btn btn-ghost" data-user-only hidden href="/account"><span>Account</span></a>
+        <button class="btn btn-ghost" data-user-only hidden type="button" data-header-sign-out><span>Sign out</span></button>
+        <a class="btn btn-ghost" href="/"><span>Back to home</span></a>
       </div>
     </div>
   </header>
   <main id="main" class="auth-main">
     <section class="auth-card" aria-labelledby="waitlist-title">
-      <h1 id="waitlist-title" class="auth-title">You're on the list</h1>
-      <p class="auth-sub">You're on the list. We'll keep your place until photo migrate opens.</p>
+      <h1 id="waitlist-title" class="auth-title">You're on the list for photo migrate.</h1>
+      <p class="auth-sub">Your account is on the waitlist.</p>
       <p class="waitlist-status mono" data-waitlist-email></p>
       <div class="alert alert-review" data-waitlist-closed hidden>The waitlist isn't open yet.</div>
       <div class="alert alert-error" data-waitlist-error role="alert" hidden></div>
@@ -36,5 +40,6 @@
   <script src="/js/theme.js"></script>
   <script src="/js/auth-adapter.js"></script>
   <script src="/js/waitlist-page.js"></script>
+  <script src="/js/header-session.js"></script>
 </body>
 </html>

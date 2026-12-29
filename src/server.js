@@ -8,10 +8,15 @@ const { sendJson, readJson } = require('./lib/http');
 const { run: runWithSession } = require('./lib/context');
 const { createAuth } = require('./api/auth');
 const api = require('./api/routes');
-const { joinWaitlist } = require('./waitlist');
+const { joinWaitlist, lookupWaitlist, rememberJoin, rememberedJoin } = require('./waitlist');
 const { deleteAccount } = require('./account');
 const adapter = require('./auth/adapter');
 const auth = createAuth();
+const { createRateLimiter, clientIp } = require('./api/auth');
+const waitlistIpLimit = createRateLimiter();
+const waitlistUserLimit = createRateLimiter();
+function clientIpSafe(req) { return clientIp(req); }
+const CLEAR_WAITLIST_COOKIE = 'pm_wl_photo_migrate=; Path=/; SameSite=Lax; Secure; Max-Age=0';
 const ROOT = path.resolve(__dirname, '..');
 const PUBLIC = path.join(ROOT, 'public');
 const MIME = {
@@ -45,7 +50,6 @@ const PAGE_ROUTES = {
   '/contact': 'contact.html',
   '/privacy.html': 'privacy.html',
   '/terms.html': 'terms.html',
-  '/dashboard.html': 'dashboard.html',
   '/auth.html': 'auth.html',
   '/setup.html': 'setup.html',
 };
@@ -60,8 +64,31 @@ function safePublicFile(requested) {
   return file;
 }
 
-function sendFile(res, file) {
+function billingEnabled() {
+  return process.env.BILLING_ENABLED === '1';
+}
+
+function sendFile(res, file, extras = {}) {
   return fs.promises.readFile(file).then((body) => {
+    let payload = body;
+    if (path.extname(file) === '.html') {
+      let html = body.toString('utf8');
+      if (extras.csrfToken && !html.includes('name="csrf-token"')) {
+        html = html.replace(/<head>/i, `<head>\n  <meta name="csrf-token" content="${extras.csrfToken}">`);
+      }
+      if (extras.billingHtml) {
+        html = html.replace('<!-- billing-slot -->', extras.billingHtml);
+        html = html.replace('<!-- billing-nav -->', extras.billingNav || '');
+        html = html.replace('<!-- billing-script -->', '<script src="/js/dashboard-billing.js" defer></script>');
+      }
+      payload = Buffer.from(html);
+    }
+    if (extras.clearWaitlistCookie) {
+      const prev = res.getHeader('Set-Cookie');
+      const list = prev ? (Array.isArray(prev) ? prev.slice() : [String(prev)]) : [];
+      list.push(CLEAR_WAITLIST_COOKIE);
+      res.setHeader('Set-Cookie', list);
+    }
     res.writeHead(200, {
       'content-type': MIME[path.extname(file)] || 'application/octet-stream',
       'x-content-type-options': 'nosniff',
@@ -69,7 +96,7 @@ function sendFile(res, file) {
       'content-security-policy': CSP,
       'cache-control': 'no-cache',
     });
-    res.end(body);
+    res.end(payload);
   });
 }
 
@@ -83,18 +110,44 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, `http://${req.headers.host || '127.0.0.1'}`);
     const session = {};
     await runWithSession(session, async () => {
+      if (url.pathname.startsWith('/api/billing') && process.env.BILLING_ENABLED !== '1') {
+        return sendJson(res, 404, { error: 'Route not found.' });
+      }
+
       const handled = await auth.beforeRoute(req, res, url, session, { send: sendJson });
       if (handled) return;
 
-      if (url.pathname === '/app' || url.pathname === '/app/') {
-        if (!session.user) return redirect(res, '/signin?product=photo-migrate&intent=waitlist');
+      if (
+        url.pathname === '/app' ||
+        url.pathname.startsWith('/app/') ||
+        url.pathname === '/dashboard' ||
+        url.pathname === '/dashboard.html' ||
+        url.pathname === '/js/dashboard.js' ||
+        url.pathname === '/js/dashboard-billing.js' ||
+        url.pathname === '/dashboard-billing.html'
+      ) {
+        if (!session.user) return redirect(res, '/');
         return redirect(res, '/waitlist/confirmed?product=photo-migrate');
       }
 
       if (url.pathname === '/waitlist' && req.method === 'POST') {
+        const input = await readJson(req);
+        if (!auth.csrfOk(req, input.csrfToken)) {
+          return sendJson(res, 403, { error: 'Refresh the page and try again.', code: 'CSRF' });
+        }
         if (!session.user) return sendJson(res, 401, { error: 'Sign in to join the waitlist.', code: 'AUTH_REQUIRED' });
-        const cookies = String(req.headers.cookie || '');
-        const already = /(?:^|;\s*)pm_wl_photo_migrate=1(?:;|$)/.test(cookies);
+        const ipGate = waitlistIpLimit.consume(`ip:${clientIpSafe(req)}`, { limit: 5, windowMs: 15 * 60 * 1000 });
+        const userGate = waitlistUserLimit.consume(`user:${session.user.id}`, { limit: 5, windowMs: 15 * 60 * 1000 });
+        if (!ipGate.ok || !userGate.ok) {
+          const retryAfter = Math.max(ipGate.retryAfter, userGate.retryAfter);
+          return sendJson(res, 429, { error: 'Too many waitlist attempts. Try again later.' }, { 'Retry-After': String(retryAfter) });
+        }
+        const lookedUp = await lookupWaitlist({
+          product: 'photo-migrate',
+          email: session.user.email,
+          accessToken: session.user.accessToken,
+        });
+        const already = lookedUp === true || rememberedJoin(session.user.id);
         const result = await joinWaitlist({
           product: 'photo-migrate',
           accessToken: session.user.accessToken,
@@ -102,9 +155,8 @@ const server = http.createServer(async (req, res) => {
         if (!result.ok) {
           return sendJson(res, result.notOpen ? 503 : 502, { ok: false, error: result.error || "The waitlist isn't open yet." });
         }
-        return sendJson(res, 200, { ok: true, status: already ? 'already_on_list' : 'added' }, {
-          'set-cookie': 'pm_wl_photo_migrate=1; Path=/; SameSite=Lax; Secure; Max-Age=31536000',
-        });
+        rememberJoin(session.user.id);
+        return sendJson(res, 200, { ok: true, already });
       }
 
       if (url.pathname === '/waitlist' && req.method === 'GET') {
@@ -117,9 +169,12 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (url.pathname === '/account/delete' && req.method === 'POST') {
-        if (!session.user) return sendJson(res, 401, { error: 'Sign in to delete your account.', code: 'AUTH_REQUIRED' });
         const input = await readJson(req);
-        const confirm = String(input.confirm || '');
+        if (!auth.csrfOk(req, input.csrfToken)) {
+          return sendJson(res, 403, { error: 'Refresh the page and try again.', code: 'CSRF' });
+        }
+        if (!session.user) return sendJson(res, 401, { error: 'Sign in to delete your account.', code: 'AUTH_REQUIRED' });
+        const confirm = String(input.confirm || '').trim();
         const password = String(input.password || '');
         if (confirm !== 'DELETE' && !password) {
           return sendJson(res, 400, { ok: false, error: 'Type DELETE or re-enter your password to confirm.' });
@@ -151,12 +206,38 @@ const server = http.createServer(async (req, res) => {
         return sendFile(res, path.join(ROOT, 'SETUP.md'));
       }
 
+      if (!billingEnabled() && (
+        url.pathname === '/js/dashboard-billing.js' ||
+        url.pathname === '/css/dashboard-billing.css' ||
+        url.pathname === '/dashboard-billing.html'
+      )) {
+        return sendJson(res, 404, { error: 'Page not found.' });
+      }
+
       const mapped = PAGE_ROUTES[url.pathname];
       const requested = mapped || url.pathname.replace(/^\//, '');
       const file = safePublicFile(requested);
       if (!file) return sendJson(res, 404, { error: 'Page not found.' });
       try {
-        await sendFile(res, file);
+        const csrfToken = auth.ensureCsrf(req, res);
+        let billingHtml = '';
+        let billingNav = '';
+        if (billingEnabled() && (url.pathname === '/dashboard.html' || requested === 'dashboard.html')) {
+          billingNav = await fs.promises.readFile(path.join(PUBLIC, 'dashboard-billing.html'), 'utf8');
+          billingHtml = [
+            '<section class="card" id="billing">',
+            '<p class="eyebrow">Membership</p><h2>photo migrate Plus</h2><p>Support the project and get priority product support. Checkout opens securely on Stripe.</p>',
+            '<ul class="checks"><li>Priority support queue</li><li>Help improve the migration tools</li><li>Subscription status managed through support</li></ul>',
+            '<p id="subscription-status" class="muted">Checking plan status…</p><button class="primary-btn" id="checkout">Choose a plan</button><p id="billing-message" class="fine"></p>',
+            '</section>',
+          ].join('');
+        }
+        await sendFile(res, file, {
+          csrfToken,
+          billingHtml,
+          billingNav,
+          clearWaitlistCookie: url.pathname === '/waitlist/confirmed' || url.pathname === '/account',
+        });
       } catch {
         sendJson(res, 404, { error: 'Page not found.' });
       }

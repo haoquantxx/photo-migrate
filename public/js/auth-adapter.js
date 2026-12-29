@@ -19,7 +19,8 @@
     const response = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
     const data = await readJson(response);
     configured = Boolean(data.configured);
-    csrfToken = data.csrfToken || csrfToken;
+    const embedded = document.querySelector('meta[name="csrf-token"]');
+    csrfToken = data.csrfToken || (embedded && embedded.content) || csrfToken;
     currentUser = data.user && data.user.email ? { email: data.user.email } : null;
     notify();
     return { configured, user: currentUser, csrfToken };
@@ -41,8 +42,8 @@
     return { ok: response.ok, status: response.status, data, retryAfter: response.headers.get('Retry-After') };
   }
 
-  async function signUp({ email, password }) {
-    const result = await post('/api/auth/signup', { email, password });
+  async function signUp({ email, password, ageConfirmed }) {
+    const result = await post('/api/auth/signup', { email, password, ageConfirmed: ageConfirmed === true });
     if (result.ok && result.data.user) {
       currentUser = { email: result.data.user.email };
       notify();

@@ -436,6 +436,7 @@ button { cursor: pointer; }
   justify-content: space-between;
   gap: 16px;
   min-height: var(--header-h);
+  position: relative;
 }
 .brand-lockup {
   display: inline-flex;
@@ -476,6 +477,36 @@ button { cursor: pointer; }
   align-items: center;
   gap: 24px;
 }
+.menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  flex: none;
+}
+.menu-toggle-bars,
+.menu-toggle-bars::before,
+.menu-toggle-bars::after {
+  display: block;
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  position: relative;
+}
+.menu-toggle-bars::before,
+.menu-toggle-bars::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.menu-toggle-bars::before { top: -5px; }
+.menu-toggle-bars::after { top: 5px; }
 .header-nav a {
   color: var(--ink-body);
   text-decoration: none;
@@ -1063,6 +1094,13 @@ button { cursor: pointer; }
 .account-danger-title {
   font-size: 1.25rem;
 }
+.age-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-body);
+}
 
 .alert {
   display: flex;
@@ -1300,7 +1338,27 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 768px) {
-  .header-nav { display: none; }
+  .menu-toggle { display: inline-flex; }
+  .header-actions .btn-primary { display: none; }
+  .header-actions { min-width: 0; }
+  .header-inner { gap: 8px; }
+  .header-nav {
+    display: none;
+    position: absolute;
+    top: calc(var(--header-h) + 1px);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 16px 16px;
+    background: var(--canvas);
+    border-bottom: 1px solid var(--line);
+    z-index: 20;
+  }
+  .header-nav.is-open { display: flex; }
+  .header-nav a { padding: 12px 4px; }
+  .site-header { position: sticky; }
   .section { padding: 52px 0; }
   .hero { padding: 44px 0 56px; }
   .hub-grid { grid-template-columns: 1fr; }
@@ -1314,10 +1372,10 @@ button { cursor: pointer; }
   .brand-lockup-img { height: 20px; max-width: 118px; object-fit: contain; object-position: left center; }
   .brand-wordmark { font-size: 14px; }
   .brand-mark { width: 22px; height: 22px; }
-  .header-actions { gap: 4px; }
-  .theme-toggle { width: 34px; height: 34px; flex: none; }
-  .header-actions .btn { padding: 0 10px; min-height: 36px; font-size: 12.5px; }
-  .header-actions .btn-ghost { padding: 0 6px; }
+  .header-actions { gap: 2px; }
+  .theme-toggle, .menu-toggle { width: 32px; height: 32px; flex: none; }
+  .header-actions .btn { padding: 0 8px; min-height: 36px; font-size: 12px; }
+  .header-actions .btn-ghost { padding: 0 4px; }
   .hero-title { font-size: 31px; }
   .hero-cta-row { width: 100%; }
   .hero-cta-row .btn { flex: 1 1 auto; padding: 10px 14px; font-size: 14px; }

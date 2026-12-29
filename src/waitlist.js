@@ -1,8 +1,21 @@
 'use strict';
 
 const PRODUCT = 'photo-migrate';
+const joinedUsers = new Set();
 
 let fetchOverride = null;
+
+function rememberJoin(userId) {
+  if (userId) joinedUsers.add(String(userId));
+}
+
+function rememberedJoin(userId) {
+  return Boolean(userId) && joinedUsers.has(String(userId));
+}
+
+function resetJoinsForTests() {
+  joinedUsers.clear();
+}
 
 function setFetchForTests(fn) {
   fetchOverride = typeof fn === 'function' ? fn : null;
@@ -16,6 +29,32 @@ function config() {
   const url = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
   const anonKey = String(process.env.SUPABASE_ANON_KEY || '').trim();
   return { url, anonKey, configured: Boolean(url && anonKey) };
+}
+
+/**
+ * Look up whether this signed-in user is already on the waitlist.
+ * Uses the user's JWT. Returns true, false, or null when the lookup is unavailable.
+ */
+async function lookupWaitlist({ product, email, accessToken }) {
+  const { url, anonKey, configured } = config();
+  if (!configured || !accessToken || !email) return null;
+  const slug = encodeURIComponent(String(product || PRODUCT));
+  const normalized = encodeURIComponent(String(email || '').trim().toLowerCase());
+  try {
+    const response = await getFetch()(`${url}/rest/v1/waitlist?email=eq.${normalized}&product=eq.${slug}&select=id`, {
+      method: 'GET',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const rows = await response.json();
+    return Array.isArray(rows) && rows.length > 0;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -54,4 +93,12 @@ async function joinWaitlist({ product, accessToken }) {
   }
 }
 
-module.exports = { joinWaitlist, setFetchForTests, PRODUCT };
+module.exports = {
+  joinWaitlist,
+  lookupWaitlist,
+  rememberJoin,
+  rememberedJoin,
+  resetJoinsForTests,
+  setFetchForTests,
+  PRODUCT,
+};

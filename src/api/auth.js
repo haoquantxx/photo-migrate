@@ -24,6 +24,7 @@
 
 const crypto = require('node:crypto');
 const { currentSession } = require('../lib/context');
+const { originAllowed, isStateChanging } = require('../lib/origin');
 
 const MIN_PASSWORD_LENGTH = 8;
 // 72-byte ceiling matches bcrypt's maximum significant password length in Supabase Auth.
@@ -167,8 +168,8 @@ function appBase() {
  * @returns {string} Formatted `Set-Cookie` header string.
  * Gotchas: FIXME: Hardcodes `Secure`, which works on `https://` and `http://127.0.0.1`, but browsers reject `Secure` cookies over plain HTTP on remote/LAN hostnames.
  */
-function serializeCookie(name, value, { maxAge, httpOnly }) {
-  const parts = [`${name}=${value}`, 'Path=/', 'SameSite=Lax', 'Secure'];
+function serializeCookie(name, value, { maxAge, httpOnly, sameSite = 'Lax' }) {
+  const parts = [`${name}=${value}`, 'Path=/', `SameSite=${sameSite}`, 'Secure'];
   if (httpOnly) parts.push('HttpOnly');
   if (typeof maxAge === 'number') parts.push(`Max-Age=${maxAge}`);
   return parts.join('; ');
@@ -455,7 +456,7 @@ function createAuth(options = {}) {
    */
   function rotateCsrf(res) {
     const token = randomToken(32);
-    appendCookies(res, [serializeCookie(CSRF_COOKIE, token, { maxAge: 60 * 60 * 24 * 30, httpOnly: false })]);
+    appendCookies(res, [serializeCookie(CSRF_COOKIE, token, { maxAge: 60 * 60 * 24 * 30, httpOnly: true, sameSite: 'Strict' })]);
     return token;
   }
 
@@ -478,26 +479,23 @@ function createAuth(options = {}) {
    * @param {import('node:http').IncomingMessage} req - Incoming HTTP request.
    * @returns {boolean} True when cookie and header both exist and match.
    */
-  function csrfOk(req) {
+  function csrfOk(req, bodyToken) {
     const cookies = parseCookies(req.headers.cookie);
-    const header = String(req.headers['x-csrf-token'] || '');
+    const header = String(req.headers['x-csrf-token'] || bodyToken || '');
     const cookie = cookies[CSRF_COOKIE] || '';
     return Boolean(cookie) && timingSafeEqualString(header, cookie);
   }
 
   /**
-   * Decides whether a request requires CSRF verification (`POST/PUT/DELETE` on auth endpoints or any authenticated session).
-   *
-   * @param {import('node:http').IncomingMessage} req - Incoming HTTP request.
-   * @param {URL} url - Parsed request URL.
-   * @returns {boolean} True when CSRF validation must pass.
+   * Every state-changing request needs a CSRF token, except signed Stripe webhooks
+   * and native Mac bug reports that cannot carry a browser session.
    */
   function needsCsrf(req, url) {
     const method = String(req.method || 'GET').toUpperCase();
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return false;
-    if (url.pathname.startsWith('/api/auth/')) return true;
-    const cookies = parseCookies(req.headers.cookie);
-    return Boolean(cookies[ACCESS_COOKIE] || cookies[REFRESH_COOKIE]);
+    if (url.pathname === '/api/billing/webhook') return false;
+    if (url.pathname === '/api/support/native-tickets') return false;
+    return true;
   }
 
   /**
@@ -633,7 +631,10 @@ function createAuth(options = {}) {
     if (!email) return send(res, 400, { error: 'Enter a valid email address.' });
     const passwordProblem = passwordError(input.password);
     if (passwordProblem) return send(res, 400, { error: passwordProblem });
-    const redirectTo = `${appBase()}/verify-email`;
+    if (input.ageConfirmed !== true) {
+      return send(res, 400, { error: "Confirm that you're 16 or older." });
+    }
+    const redirectTo = `${appBase()}/auth/confirm`;
     const result = await authFetch(`signup?redirect_to=${encodeURIComponent(redirectTo)}`, {
       body: { email, password: String(input.password) },
     });
@@ -703,6 +704,7 @@ function createAuth(options = {}) {
       } catch { /* still clear the browser session */ }
     }
     clearAuthCookies(res);
+    appendCookies(res, ['pm_wl_photo_migrate=; Path=/; SameSite=Lax; Secure; Max-Age=0']);
     rotateCsrf(res);
     const active = currentSession();
     if (active) {
@@ -727,7 +729,7 @@ function createAuth(options = {}) {
     const input = await readJson(req);
     const email = validEmail(input.email);
     if (!email) return send(res, 400, { error: 'Enter a valid email address.' });
-    const redirectTo = `${appBase()}/reset-password`;
+    const redirectTo = `${appBase()}/auth/confirm`;
     const result = await authFetch(`recover?redirect_to=${encodeURIComponent(redirectTo)}`, { body: { email } });
     if (result.status >= 500) return send(res, 503, { error: 'Accounts are not available right now.' });
     if (result.status === 429) return send(res, 429, { error: 'Too many attempts. Try again later.', code: 'RATE_LIMIT' });
@@ -897,6 +899,11 @@ function createAuth(options = {}) {
       await bindUser(session, user);
       ensureCsrf(req, res);
 
+      if (isStateChanging(req.method) && url.pathname !== '/api/billing/webhook' && url.pathname !== '/api/support/native-tickets' && !originAllowed(req)) {
+        send(res, 403, { error: 'Request origin was not accepted.', code: 'ORIGIN' });
+        return true;
+      }
+
       if (url.pathname === '/auth/confirm' && req.method === 'GET') {
         await handleConfirm(req, res, url);
         return true;
@@ -934,9 +941,13 @@ function createAuth(options = {}) {
         return true;
       }
 
-      if (needsCsrf(req, url) && !csrfOk(req)) {
-        send(res, 403, { error: 'Refresh the page and try again.', code: 'CSRF' });
-        return true;
+      if (needsCsrf(req, url)) {
+        const header = String(req.headers['x-csrf-token'] || '');
+        const deferBody = !header && (url.pathname === '/waitlist' || url.pathname === '/account/delete');
+        if (!deferBody && !csrfOk(req)) {
+          send(res, 403, { error: 'Refresh the page and try again.', code: 'CSRF' });
+          return true;
+        }
       }
 
       const key = `${req.method} ${url.pathname}`;
@@ -957,6 +968,8 @@ function createAuth(options = {}) {
     accountsConfigured,
     publicUser,
     clearAuthCookies,
+    ensureCsrf,
+    csrfOk,
     MIN_PASSWORD_LENGTH,
     ACCESS_COOKIE,
     REFRESH_COOKIE,

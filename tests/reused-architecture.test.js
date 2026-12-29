@@ -15,7 +15,7 @@ test('shared auth middleware rejects state changes without the CSRF double-submi
   process.env.SUPABASE_URL = 'https://project.example';
   process.env.SUPABASE_ANON_KEY = 'sb_publishable_test';
   let response;
-  const req = { method: 'POST', headers: {}, socket: { remoteAddress: '127.0.0.1' } };
+  const req = { method: 'POST', headers: { origin: 'http://127.0.0.1:8787' }, socket: { remoteAddress: '127.0.0.1' } };
   const res = { headers: {}, setHeader(key, value) { this.headers[key] = value; }, getHeader(key) { return this.headers[key]; } };
   const auth = createAuth();
   try {
@@ -49,7 +49,7 @@ test('shared auth middleware protects account routes while leaving native report
       ['POST', '/api/billing/checkout'],
       ['GET', '/api/billing/status'],
     ]) {
-      const req = { method, headers: {}, socket: { remoteAddress: '127.0.0.1' } };
+      const req = { method, headers: method === 'GET' ? {} : { origin: 'http://127.0.0.1:8787', 'x-csrf-token': 'csrf-token-value-123456', cookie: 'pm_csrf=csrf-token-value-123456' }, socket: { remoteAddress: '127.0.0.1' } };
       const res = createResponse();
       let result;
       const handled = await auth.beforeRoute(req, res, new URL(`http://127.0.0.1${route}`), {}, {

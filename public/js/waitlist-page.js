@@ -13,9 +13,14 @@
     document.querySelectorAll('[data-waitlist-email]').forEach((el) => {
       el.textContent = session.user.email;
     });
+    try {
+      document.cookie = 'pm_wl_photo_migrate=; Path=/; Max-Age=0';
+      localStorage.removeItem('pm_wl_photo_migrate');
+      sessionStorage.removeItem('pm_wl_photo_migrate');
+    } catch { /* ignore leftover client flags */ }
     const result = window.join_waitlist ? await window.join_waitlist('photo-migrate') : { ok: false };
     let state = 'not-open';
-    if (result.ok && result.data && result.data.status === 'already_on_list') state = 'already-on-list';
+    if (result.ok && result.data && result.data.already === true) state = 'already-on-list';
     else if (result.ok) state = 'new';
     const show = (selector, on) => {
       const el = document.querySelector(selector);

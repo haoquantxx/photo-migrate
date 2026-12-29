@@ -157,7 +157,14 @@
           return;
         }
         if (kind === 'signup') {
-          const result = await auth.signUp({ email: emailInput.value.trim(), password: pwInput.value });
+          const ageBox = form.querySelector('[name="ageConfirmed"]');
+          if (!ageBox || !ageBox.checked) {
+            showAlert(alertBox, "Confirm that you're 16 or older.");
+            submit.disabled = false;
+            submit.removeAttribute('aria-busy');
+            return;
+          }
+          const result = await auth.signUp({ email: emailInput.value.trim(), password: pwInput.value, ageConfirmed: true });
           if (result.status === 503) return showAlert(alertBox, CLOSED);
           if (result.status === 429) return showAlert(alertBox, 'Too many attempts. Try again later.');
           if (!result.ok) return showAlert(alertBox, result.data.error || 'Could not create the account.');

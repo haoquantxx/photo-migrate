@@ -18,7 +18,10 @@
       </a>
       <div class="header-actions">
         <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme" aria-pressed="false"></button>
-        <a class="btn btn-ghost" href="/signin?product=photo-migrate&amp;intent=waitlist"><span>Sign in</span></a>
+        <a class="btn btn-ghost" data-guest-only href="/signin?product=photo-migrate&amp;intent=waitlist"><span>Sign in</span></a>
+        <a class="btn btn-ghost" data-guest-only href="/signup?product=photo-migrate&amp;intent=waitlist"><span>Create account</span></a>
+        <a class="btn btn-ghost" data-user-only hidden href="/account"><span>Account</span></a>
+        <button class="btn btn-ghost" data-user-only hidden type="button" data-header-sign-out><span>Sign out</span></button>
         <a class="btn btn-ghost" href="/"><span>Back to home</span></a>
       </div>
     </div>
@@ -32,5 +35,7 @@
   </main>
   <script src="/js/theme.js"></script>
   <script src="/js/auth-page.js"></script>
+  <script src="/js/auth-adapter.js"></script>
+  <script src="/js/header-session.js"></script>
 </body>
 </html>

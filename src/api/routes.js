@@ -78,15 +78,16 @@ async function handle(req, res, url) {
     const body = await readJson(req);
     return sendJson(res, 200, await support.chatWithSupport(user, body.message));
   }
+  if (url.pathname.startsWith('/api/billing') && process.env.BILLING_ENABLED !== '1') {
+    return sendJson(res, 404, { error: 'Route not found.' });
+  }
   if (route === 'POST /api/billing/checkout') {
-    if (process.env.BILLING_ENABLED !== '1') return sendJson(res, 404, { error: 'Route not found.' });
     const user = currentUser();
     if (!user) return sendJson(res, 401, { error: 'Sign in to continue.' });
     const origin = process.env.APP_BASE_URL || `http://${req.headers.host}`;
     return sendJson(res, 200, await billing.createCheckout(user, origin));
   }
   if (route === 'GET /api/billing/status') {
-    if (process.env.BILLING_ENABLED !== '1') return sendJson(res, 404, { error: 'Route not found.' });
     const user = currentUser();
     if (!user) return sendJson(res, 401, { error: 'Sign in to continue.' });
     return sendJson(res, 200, await billing.getBillingStatus(user));
