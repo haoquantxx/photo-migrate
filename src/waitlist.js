@@ -2,11 +2,18 @@
 
 const PRODUCT = 'photo-migrate';
 const joinedUsers = new Set();
+const joinStates = new Map();
 
 let fetchOverride = null;
 
-function rememberJoin(userId) {
-  if (userId) joinedUsers.add(String(userId));
+function rememberJoin(userId, state) {
+  if (!userId) return;
+  joinedUsers.add(String(userId));
+  if (state) joinStates.set(String(userId), state);
+}
+
+function joinStateFor(userId) {
+  return joinStates.get(String(userId || '')) || null;
 }
 
 function rememberedJoin(userId) {
@@ -15,6 +22,7 @@ function rememberedJoin(userId) {
 
 function resetJoinsForTests() {
   joinedUsers.clear();
+  joinStates.clear();
 }
 
 function setFetchForTests(fn) {
@@ -98,6 +106,7 @@ module.exports = {
   lookupWaitlist,
   rememberJoin,
   rememberedJoin,
+  joinStateFor,
   resetJoinsForTests,
   setFetchForTests,
   PRODUCT,

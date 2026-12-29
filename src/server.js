@@ -8,7 +8,7 @@ const { sendJson, readJson } = require('./lib/http');
 const { run: runWithSession } = require('./lib/context');
 const { createAuth } = require('./api/auth');
 const api = require('./api/routes');
-const { joinWaitlist, lookupWaitlist, rememberJoin, rememberedJoin } = require('./waitlist');
+const { joinWaitlist, lookupWaitlist, rememberJoin, rememberedJoin, joinStateFor } = require('./waitlist');
 const { deleteAccount } = require('./account');
 const adapter = require('./auth/adapter');
 const auth = createAuth();
@@ -155,8 +155,20 @@ const server = http.createServer(async (req, res) => {
         if (!result.ok) {
           return sendJson(res, result.notOpen ? 503 : 502, { ok: false, error: result.error || "The waitlist isn't open yet." });
         }
-        rememberJoin(session.user.id);
+        rememberJoin(session.user.id, already ? 'already' : 'new');
         return sendJson(res, 200, { ok: true, already });
+      }
+
+      if (url.pathname === '/waitlist/status' && req.method === 'GET') {
+        if (!session.user) return sendJson(res, 401, { error: 'Sign in to see waitlist status.', code: 'AUTH_REQUIRED' });
+        const lookedUp = await lookupWaitlist({
+          product: 'photo-migrate',
+          email: session.user.email,
+          accessToken: session.user.accessToken,
+        });
+        const onList = lookedUp === true || rememberedJoin(session.user.id);
+        const state = onList ? (joinStateFor(session.user.id) || 'already') : 'not-joined';
+        return sendJson(res, 200, { ok: true, onList, already: state === 'already', state });
       }
 
       if (url.pathname === '/waitlist' && req.method === 'GET') {

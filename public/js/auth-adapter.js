@@ -43,7 +43,7 @@
   }
 
   async function signUp({ email, password, ageConfirmed }) {
-    const result = await post('/api/auth/signup', { email, password, ageConfirmed: ageConfirmed === true });
+    const result = await post('/signup', { email, password, ageConfirmed: ageConfirmed === true });
     if (result.ok && result.data.user) {
       currentUser = { email: result.data.user.email };
       notify();
@@ -77,6 +77,12 @@
     return function unsubscribe() { listeners.delete(cb); };
   }
 
+  async function waitlistStatus() {
+    const response = await fetch('/waitlist/status', { credentials: 'same-origin', cache: 'no-store' });
+    const data = await readJson(response);
+    return { ok: response.ok, status: response.status, data };
+  }
+
   async function join_waitlist(productSlug) {
     const session = await refreshSession();
     if (!session.user) return { ok: false, status: 401, data: { error: 'Sign in to join the waitlist.' } };
@@ -97,6 +103,7 @@
     onAuthChange,
     refreshSession,
     join_waitlist,
+    waitlistStatus,
     deleteAccount,
     forgotPassword: (email) => post('/api/auth/forgot', { email }),
     resetPassword: (password) => post('/api/auth/reset', { password }),

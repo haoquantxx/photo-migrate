@@ -152,8 +152,14 @@
           if (result.status === 503) return showAlert(alertBox, CLOSED);
           if (result.status === 429) return showAlert(alertBox, 'Too many attempts. Try again later.');
           if (!result.ok) return showAlert(alertBox, GENERIC_SIGNIN);
-          if (window.join_waitlist) await window.join_waitlist('photo-migrate');
-          window.location.assign('/waitlist/confirmed?product=photo-migrate');
+          const intent = new URLSearchParams(window.location.search).get('intent');
+          if (intent === 'waitlist') {
+            form.hidden = true;
+            const joinBtn = document.querySelector('[data-join-waitlist]');
+            if (joinBtn) joinBtn.hidden = false;
+            return;
+          }
+          window.location.assign('/account');
           return;
         }
         if (kind === 'signup') {
@@ -172,8 +178,9 @@
             window.location.assign('/check-email?flow=signup');
             return;
           }
-          if (window.join_waitlist) await window.join_waitlist('photo-migrate');
-          window.location.assign('/waitlist/confirmed?product=photo-migrate');
+          const intent = new URLSearchParams(window.location.search).get('intent');
+          if (intent === 'waitlist' && window.join_waitlist) await window.join_waitlist('photo-migrate');
+          window.location.assign(intent === 'waitlist' ? '/waitlist/confirmed?product=photo-migrate' : '/account');
           return;
         }
         if (kind === 'forgot') {
@@ -193,6 +200,15 @@
         submit.disabled = false;
         submit.removeAttribute('aria-busy');
       }
+    });
+  }
+
+  const joinBtn = document.querySelector('[data-join-waitlist]');
+  if (joinBtn) {
+    joinBtn.addEventListener('click', async () => {
+      joinBtn.disabled = true;
+      if (window.join_waitlist) await window.join_waitlist('photo-migrate');
+      window.location.assign('/waitlist/confirmed?product=photo-migrate');
     });
   }
 

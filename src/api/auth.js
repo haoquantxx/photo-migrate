@@ -835,28 +835,37 @@ function createAuth(options = {}) {
     const type = String(url.searchParams.get('type') || '');
     // Reject unexpected action types or malformed hashes (16..512 base64url chars) before hitting Supabase.
     if (!VERIFY_TYPES.has(type) || !/^[A-Za-z0-9_-]{16,512}$/.test(tokenHash)) {
-      res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
-      return res.end();
+      return sendConfirmPage(res, false, 'This confirmation link is invalid or expired.');
     }
     try {
       const result = await authFetch('verify', { body: { type, token_hash: tokenHash } });
       const accessToken = result.data?.access_token;
       const user = accessToken ? userFromPayload(result.data, accessToken) : null;
       if (!result.ok || !user) {
-        res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
-        return res.end();
+        return sendConfirmPage(res, false, 'This confirmation link is invalid or expired.');
       }
       sessionCookies(res, result.data);
       rotateCsrf(res);
       const active = currentSession();
       if (active) await bindUser(active, user);
-      const dest = type === 'recovery' ? '/reset-password' : (url.searchParams.get('next') ? safeNext(url.searchParams.get('next')) : '/waitlist/confirmed?product=photo-migrate');
-      res.writeHead(302, { Location: dest, 'Cache-Control': 'no-store' });
-      return res.end();
+      if (type === 'recovery') {
+        res.writeHead(302, { Location: '/reset-password', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+      return sendConfirmPage(res, true, 'Your email is confirmed.');
     } catch {
-      res.writeHead(302, { Location: '/verify-email?error=link', 'Cache-Control': 'no-store' });
-      return res.end();
+      return sendConfirmPage(res, false, 'This confirmation link could not be checked.');
     }
+  }
+
+  function sendConfirmPage(res, ok, message) {
+    const title = ok ? 'Email confirmed' : 'Confirmation failed';
+    const next = ok
+      ? '<a class="btn btn-primary btn-full" href="/waitlist/confirmed?product=photo-migrate"><span>Continue</span></a>'
+      : '<a class="btn btn-primary btn-full" href="/signup?product=photo-migrate&amp;intent=waitlist"><span>Back to sign up</span></a>';
+    const html = `<!doctype html><html lang="en" data-product="photo-migrate" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title} · photo migrate</title><link rel="stylesheet" href="/css/shared.css"></head><body class="auth-page"><main class="auth-main"><section class="auth-card"><h1 class="auth-title">${title}</h1><p class="auth-sub">${message}</p>${next}</section></main></body></html>`;
+    res.writeHead(ok ? 200 : 400, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+    res.end(html);
   }
 
   /**
@@ -915,6 +924,7 @@ function createAuth(options = {}) {
       }
 
       const authPost = {
+        '/signup': handleSignup,
         '/api/auth/signup': handleSignup,
         '/api/auth/signin': handleSignin,
         '/api/auth/signout': handleSignout,
@@ -923,7 +933,7 @@ function createAuth(options = {}) {
         '/api/auth/refresh': handleRefresh,
         '/api/auth/exchange': handleExchange,
       };
-      if (authPost[url.pathname]) {
+      if (authPost[url.pathname] && !(url.pathname === '/signup' && req.method !== 'POST')) {
         if (req.method !== 'POST') {
           send(res, 405, { error: 'Not found' });
           return true;

@@ -207,11 +207,15 @@ test('copy file ships no bracket markers and uses the plain product name', () =>
 test('browser waitlist code posts to /waitlist and never calls the RPC', () => {
   const adapterJs = fs.readFileSync(path.join(ROOT, 'public/js/auth-adapter.js'), 'utf8');
   assert.match(adapterJs, /post\('\/waitlist'/);
-  assert.doesNotMatch(adapterJs, /rpc\/join_waitlist/);
-  const pageJs = fs.readFileSync(path.join(ROOT, 'public/js/waitlist-page.js'), 'utf8');
-  assert.match(pageJs, /join_waitlist\('photo-migrate'\)/);
-  const dashboard = fs.readFileSync(path.join(ROOT, 'public/dashboard.html'), 'utf8');
-  assert.doesNotMatch(dashboard, /Photo Migrate Plus|Choose a plan|Plan status|id="checkout"|Membership/);
+  assert.match(adapterJs, /post\('\/signup'/);
+  assert.doesNotMatch(adapterJs, /rpc\/join_waitlist|supabase\.co|\/auth\/v1\/signup/);
+  const authPage = fs.readFileSync(path.join(ROOT, 'public/js/auth-page.js'), 'utf8');
+  const signinBlock = authPage.split("if (kind === 'signin')")[1].split("if (kind === 'signup')")[0];
+  assert.doesNotMatch(signinBlock, /join_waitlist/);
+  assert.match(signinBlock, /data-join-waitlist/);
+  const confirmedJs = fs.readFileSync(path.join(ROOT, 'public/js/waitlist-page.js'), 'utf8');
+  assert.match(confirmedJs, /waitlistStatus/);
+  assert.doesNotMatch(confirmedJs, /searchParams.*state|get\('state'\)/);
 });
 
 test('account deletion stays honest when the back end is missing', async () => {
@@ -304,6 +308,40 @@ test('state-changing posts reject bad origins and missing CSRF, and waitlist sta
       body: '{"confirm":"DELETE"}',
     });
     assert.equal(missingCsrf.status, 403);
+
+    const accountApi = require('../src/account');
+    const previousDelete = process.env.ACCOUNT_DELETE_URL;
+    process.env.ACCOUNT_DELETE_URL = 'https://delete.example/account';
+    let deleteCalls = 0;
+    accountApi.setFetchForTests(async () => {
+      deleteCalls += 1;
+      return new Response(null, { status: 204 });
+    });
+    const evilDelete = await request(8793, '/account/delete', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'https://evil.example',
+        cookie: `pm_csrf=${csrf}; pm_at=token-a`,
+        'x-csrf-token': csrf,
+      },
+      body: '{"confirm":"DELETE"}',
+    });
+    assert.equal(evilDelete.status, 403);
+    const wrongCsrf = await request(8793, '/account/delete', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        origin: 'http://127.0.0.1:8793',
+        cookie: `pm_csrf=${csrf}; pm_at=token-a`,
+        'x-csrf-token': 'wrong-token-value-1234567890',
+      },
+      body: '{"confirm":"DELETE"}',
+    });
+    assert.equal(wrongCsrf.status, 403);
+    assert.equal(deleteCalls, 0);
+    accountApi.setFetchForTests(null);
+    if (previousDelete === undefined) delete process.env.ACCOUNT_DELETE_URL; else process.env.ACCOUNT_DELETE_URL = previousDelete;
 
     const valid = await request(8793, '/account/delete', {
       method: 'POST',
@@ -419,7 +457,7 @@ test('signup requires the 16+ checkbox and email confirm uses token_hash verify'
   try {
     const home = await request(8794, '/signup');
     const csrf = cookieValue(home.headers, 'pm_csrf');
-    const denied = await request(8794, '/api/auth/signup', {
+    const denied = await request(8794, '/signup', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -432,7 +470,7 @@ test('signup requires the 16+ checkbox and email confirm uses token_hash verify'
     assert.equal(denied.status, 400);
     assert.match(denied.body, /16 or older/);
 
-    const allowed = await request(8794, '/api/auth/signup', {
+    const allowed = await request(8794, '/signup', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -446,9 +484,15 @@ test('signup requires the 16+ checkbox and email confirm uses token_hash verify'
     assert.ok(calls.some((call) => call.href.includes('/auth/v1/signup') && call.href.includes('auth%2Fconfirm')));
 
     const confirm = await request(8794, '/auth/confirm?token_hash=abcdefghijklmnop&type=signup');
-    assert.equal(confirm.status, 302);
-    assert.equal(confirm.headers.location, '/waitlist/confirmed?product=photo-migrate');
+    assert.equal(confirm.status, 200);
+    assert.match(confirm.body, /Email confirmed/);
+    assert.doesNotMatch(confirm.body, /Confirmation failed/);
     assert.match([].concat(confirm.headers['set-cookie'] || []).join('\n'), /pm_at=confirm-token/);
+
+    const badConfirm = await request(8794, '/auth/confirm?token_hash=short&type=signup');
+    assert.equal(badConfirm.status, 400);
+    assert.match(badConfirm.body, /Confirmation failed/);
+    assert.doesNotMatch(badConfirm.body, /Email confirmed/);
     assert.ok(calls.some((call) => call.href.includes('/auth/v1/verify') && call.body && call.body.token_hash === 'abcdefghijklmnop' && call.body.type === 'signup'));
 
     const recovery = await request(8794, '/auth/confirm?token_hash=abcdefghijklmnop&type=recovery');

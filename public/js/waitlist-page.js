@@ -1,4 +1,9 @@
 (() => {
+  function show(selector, on) {
+    const el = document.querySelector(selector);
+    if (el) el.hidden = !on;
+  }
+
   async function boot() {
     const auth = window.PhotoMigrateAuth;
     if (!auth) {
@@ -18,17 +23,14 @@
       localStorage.removeItem('pm_wl_photo_migrate');
       sessionStorage.removeItem('pm_wl_photo_migrate');
     } catch { /* ignore leftover client flags */ }
-    const result = window.join_waitlist ? await window.join_waitlist('photo-migrate') : { ok: false };
-    let state = 'not-open';
-    if (result.ok && result.data && result.data.already === true) state = 'already-on-list';
-    else if (result.ok) state = 'new';
-    const show = (selector, on) => {
-      const el = document.querySelector(selector);
-      if (el) el.hidden = !on;
-    };
+
+    // Confirmed state comes from the server for this user. Ignore ?state=.
+    const result = auth.waitlistStatus ? await auth.waitlistStatus() : { ok: false };
+    const state = result.ok && result.data ? result.data.state : 'not-open';
     show('[data-wl-new]', state === 'new');
-    show('[data-wl-already]', state === 'already-on-list');
-    show('[data-wl-closed]', state === 'not-open');
+    show('[data-wl-already]', state === 'already');
+    show('[data-wl-join]', state === 'not-joined');
+    show('[data-wl-closed]', state === 'not-open' || !result.ok);
   }
 
   document.querySelectorAll('[data-sign-out]').forEach((btn) => {
@@ -37,6 +39,15 @@
       window.location.assign('/');
     });
   });
+
+  const joinBtn = document.querySelector('[data-join-waitlist]');
+  if (joinBtn) {
+    joinBtn.addEventListener('click', async () => {
+      joinBtn.disabled = true;
+      if (window.join_waitlist) await window.join_waitlist('photo-migrate');
+      window.location.reload();
+    });
+  }
 
   boot();
 })();
